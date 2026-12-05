@@ -751,10 +751,7 @@
     <p>This January, you will be assigned a mystery that has been discussed for centuries: <strong>Who is Jesus?</strong></p>
     <p class="case-ask">Are you ready to take on the case?</p>
     <form class="case-form" id="caseForm" data-checkout="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" novalidate>
-      <div class="row2">
-        <input type="text" id="cfFirst" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="given-name" required>
-        <input type="text" id="cfLast" placeholder="Last name" aria-label="Last name" maxlength="40" autocomplete="family-name">
-      </div>
+      <input type="text" id="cfFirst" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="given-name" required>
       <input type="email" id="cfEmail" placeholder="you@email.com" aria-label="Email address" maxlength="200" autocomplete="email" required>
       <input class="hp-field" type="text" id="cfCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="btn case-btn" id="cfBtn" type="submit">Become an Investigator</button>
@@ -1098,21 +1095,20 @@
       } else { throw err; }
     }
   }
-  // pop-up: save first name, last name and email, then send them to checkout
+  // pop-up: save first name and email, then send them to checkout
   const caseForm = document.getElementById('caseForm');
   if(caseForm){
     caseForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('cfMsg'), go = document.getElementById('cfBtn');
       const f = (document.getElementById('cfFirst').value || '').trim();
-      const l = (document.getElementById('cfLast').value || '').trim();
       const v = (document.getElementById('cfEmail').value || '').trim();
       const bot = document.getElementById('cfCompany');
       msg.textContent = '';
       if(!f){ msg.textContent = 'Please enter your first name.'; return; }
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ msg.textContent = 'Please enter a valid email.'; return; }
       go.disabled = true; const label = go.textContent; go.textContent = 'One moment\u2026';
-      const full = (f + ' ' + l).trim();
+      const full = f;
       // a filled hidden field is a bot: send nobody anywhere
       if(!(bot && bot.value)){
         const saving = Promise.allSettled([saveToFirestore(f, v), sendToLeadStack(full, v, 'case-popup')]);
@@ -1202,15 +1198,20 @@
     });
   })();
 
-  // active case pop-up: opens once when someone arrives
+  // active case pop-up: opens when someone arrives, and not again for 12 hours.
+  // Add ?case=1 to the address to see it every time (for testing).
   (function(){
     var m = document.getElementById('modal-case');
     if(!m) return;
-    try{ if(sessionStorage.getItem('caseSeen') === '1') return; }catch(e){}
+    var force = /(^|[?&])case=1(&|$)/.test(location.search);
+    try{
+      var at = Number(localStorage.getItem('caseSeenAt') || 0);
+      if(!force && at && Date.now() - at < 12 * 3600 * 1000) return;
+    }catch(e){}
     setTimeout(function(){
       if(document.querySelector('.modal:not([hidden])')) return;
       m.hidden = false; document.body.style.overflow = 'hidden';
-      try{ sessionStorage.setItem('caseSeen','1'); }catch(e){}
+      try{ localStorage.setItem('caseSeenAt', String(Date.now())); }catch(e){}
     }, 1200);
   })();
 </script>
