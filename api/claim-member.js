@@ -67,7 +67,14 @@ module.exports = async (req, res) => {
       // some stores turn the key's line breaks into a backslash and an n; turn them back
       account.private_key = String(account.private_key).replace(/\\n/g, '\n');
       try { admin.initializeApp({ credential: admin.credential.cert(account) }); }
-      catch (_) { return res.status(500).json({ error: 'service-account-rejected' }); }
+      catch (e) {
+        // describe the key's shape and Firebase's complaint; never the key itself
+        const k = String(account.private_key);
+        return res.status(500).json({ error: 'service-account-rejected',
+          why: String(e && e.message).slice(0, 160),
+          startsOk: k.startsWith('-----BEGIN PRIVATE KEY-----'), endsOk: k.trim().endsWith('-----END PRIVATE KEY-----'),
+          lines: k.split('\n').length, length: k.length });
+      }
     }
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
