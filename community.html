@@ -9,7 +9,7 @@
 <style>
   :root{
     /* same palette and type as the main site: cream paper, warm black ink */
-    --paper:#FBF9F3; --paper-2:#F4EFE4; --paper-3:#ECE5D6; --card-face:#FEFDF9; --paper-edge:#DFD6C2;
+    --paper:#FFFFFF; --paper-2:#F5F5F5; --paper-3:#EBEBEB; --card-face:#FFFFFF; --paper-edge:#E2E2E2;
     --ink:#1A1613; --ink-soft:#48413A; --ink-faint:#8A8072;
     --line:rgba(26,22,19,.18); --line-soft:rgba(26,22,19,.09);
     --font-type:"American Typewriter","Courier Prime",ui-monospace,"Courier New",Courier,monospace;
@@ -60,6 +60,7 @@
   .room-btn{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;padding:.7rem .8rem;margin-bottom:.35rem;cursor:pointer;font-family:inherit;color:var(--ink)}
   .room-btn strong{display:block;font-weight:400;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
   .room-btn span{display:block;font-size:.74rem;color:var(--ink-faint);line-height:1.4;margin-top:.15rem}
+  .room-btn .ico{display:none}
   .room-btn:hover{background:var(--paper-2)}
   .room-btn.on{background:var(--paper-2);border-color:var(--line);border-left-color:var(--ink)}
   .code{margin-top:1.4rem;padding:1rem;border:1px dashed var(--line);font-size:.78rem;color:var(--ink-soft)}
@@ -106,12 +107,14 @@
   .demo{background:var(--ink);color:var(--paper);text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1rem}
 
   @media (max-width:820px){
-    .app{grid-template-columns:1fr}
-    .rooms{position:static}
-    .room-list{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.4rem}
-    .room-btn{min-width:150px;margin:0}
-    .room-btn span{display:none}
-    .code{display:none}
+    .app{grid-template-columns:78px minmax(0,1fr);gap:.8rem;padding-block:1rem}
+    .rooms{position:sticky;top:76px}
+    .rooms h2,.code,.room-btn .sub{display:none}
+    .room-btn{padding:.55rem .15rem;text-align:center;margin-bottom:.3rem;border-left-width:2px}
+    .room-btn strong{font-size:.58rem;letter-spacing:.03em;line-height:1.25;overflow-wrap:anywhere}
+    .room-btn .ico{display:block;font-size:1.3rem;margin-bottom:.1rem}
+    .room-head h2{font-size:1.3rem}
+    .logo{height:46px}
   }
 </style>
 </head>
@@ -213,11 +216,11 @@
 
 <script type="module">
   const ROOMS = [
-    { id:'roll-call',     name:'Roll Call',            blurb:'Introduce yourself.',               long:'Say hello. Share your first name, where you are, and what brought you here.', prompt:'Hi, I’m… and I joined because…' },
-    { id:'deliberation',  name:'The Deliberation Room',blurb:'Think it through.',                  long:'Share clues and verses, work through the case, and debate each other kindly.', prompt:'What did you find in this month’s case?' },
-    { id:'bench',         name:'Approach the Bench',   blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
-    { id:'verdict',       name:'The Verdict Room',     blurb:'Submit your final verdict.',         long:'When your investigation is complete, post your final verdict here.',            prompt:'My verdict is…' },
-    { id:'prayer',        name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' }
+    { id:'roll-call',     icon:'\uD83D\uDC4B', name:'Roll Call',            blurb:'Introduce yourself.',               long:'Say hello. Share your first name, where you are, and what brought you here.', prompt:'Hi, I’m… and I joined because…' },
+    { id:'deliberation',  icon:'\uD83D\uDCAD', name:'The Deliberation Room',blurb:'Think it through.',                  long:'Share clues and verses, work through the case, and debate each other kindly.', prompt:'What did you find in this month’s case?' },
+    { id:'bench',         icon:'\u2753', name:'Approach the Bench',   blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
+    { id:'verdict',       icon:'\u2696\uFE0F', name:'The Verdict Room',     blurb:'Submit your final verdict.',         long:'When your investigation is complete, post your final verdict here.',            prompt:'My verdict is…' },
+    { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' }
   ];
   const $ = (id) => document.getElementById(id);
   const VIEWS = ['vLoading','vSignIn','vName','vDenied','vSoon','vApp'];
@@ -276,7 +279,7 @@
     const list = $('roomList'); list.textContent = '';
     ROOMS.forEach(r => {
       const b = el('button','room-btn' + (r.id === room ? ' on' : '')); b.type = 'button';
-      b.appendChild(el('strong',null,r.name)); b.appendChild(el('span',null,r.blurb));
+      b.appendChild(el('span','ico',r.icon)); b.appendChild(el('strong',null,r.name)); b.appendChild(el('span','sub',r.blurb));
       b.addEventListener('click', () => { room = r.id; renderRooms(); openRoom(); });
       list.appendChild(b);
     });
