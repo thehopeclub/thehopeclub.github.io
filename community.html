@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Community · The Mystery of Jesus Mail Club</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'><rect%20x='2'%20y='2'%20width='60'%20height='60'%20rx='13'%20fill='%23120F0D'/><circle%20cx='28'%20cy='27'%20r='12'%20fill='none'%20stroke='%23F4EFE2'%20stroke-width='4'/><path%20d='M37%2036L49%2048'%20fill='none'%20stroke='%23F4EFE2'%20stroke-width='5.5'%20stroke-linecap='round'/></svg>">
+<style>
+  :root{
+    /* same palette and type as the main site: cream paper, warm black ink */
+    --paper:#FBF9F3; --paper-2:#F4EFE4; --paper-3:#ECE5D6; --card-face:#FEFDF9; --paper-edge:#DFD6C2;
+    --ink:#1A1613; --ink-soft:#48413A; --ink-faint:#8A8072;
+    --line:rgba(26,22,19,.18); --line-soft:rgba(26,22,19,.09);
+    --font-type:"American Typewriter","Courier Prime",ui-monospace,"Courier New",Courier,monospace;
+    --maxw:1120px; --gutter:clamp(18px,5vw,64px);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-type);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  h1,h2,h3{font-weight:400;margin:0}
+  p{margin:0}
+  [hidden]{display:none !important}
+  .wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--gutter)}
+
+  /* header, same feel as the main site */
+  header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line-soft)}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:.8rem 1.2rem;padding-block:.7rem}
+  .logo{display:block;height:56px;aspect-ratio:700/645;background:url('logo-mystery-of-jesus.png') center/contain no-repeat}
+  .nav-right{display:flex;align-items:center;gap:1.2rem}
+  .nav-link{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink-soft);background:none;border:0;cursor:pointer;font-family:inherit;padding:0}
+  .nav-link:hover{color:var(--ink)}
+
+  .btn{display:inline-block;background:var(--ink);color:var(--paper);border:1px solid var(--ink);padding:.85em 1.6em;font-family:inherit;font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;cursor:pointer}
+  .btn:hover{background:var(--ink-soft)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink)}
+  .btn.ghost:hover{background:var(--ink);color:var(--paper)}
+  .btn.small{padding:.6em 1.1em;font-size:.68rem}
+  .eyebrow{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint)}
+  .tag{display:inline-block;padding:.3em .8em;border:1px solid var(--ink);font-size:.64rem;letter-spacing:.2em;text-transform:uppercase}
+
+  /* centered cards: sign in, name, denied, soon */
+  .center{min-height:calc(100vh - 80px);display:grid;place-items:center;padding:2rem var(--gutter)}
+  .card{width:min(460px,100%);background:var(--card-face);border:1px solid var(--line);box-shadow:0 1px 0 var(--paper-edge),0 30px 60px -34px rgba(20,16,13,.45);padding:clamp(1.6rem,4vw,2.4rem);text-align:center}
+  .card h1{font-size:clamp(1.6rem,4vw,2.1rem);line-height:1.15;margin:.9rem 0 .7rem;text-transform:uppercase;letter-spacing:.02em}
+  .card p{color:var(--ink-soft);font-size:.92rem}
+  .card form{display:flex;flex-direction:column;gap:.8rem;margin-top:1.4rem}
+  input[type=email],input[type=text],textarea{width:100%;font-family:inherit;font-size:.95rem;color:var(--ink);background:#fff;border:1px solid var(--line);padding:.8em .9em;border-radius:0}
+  input:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+  .msg{min-height:1.4em;font-size:.84rem;margin-top:.9rem;color:var(--ink-soft)}
+  .msg.err{color:#8a1f1f}
+  .fine{margin-top:1.1rem;font-size:.76rem !important;color:var(--ink-faint) !important}
+
+  /* the community itself */
+  .app{display:grid;grid-template-columns:260px 1fr;gap:clamp(1.4rem,3vw,2.6rem);padding-block:clamp(1.4rem,3vw,2.4rem)}
+  .rooms{position:sticky;top:90px;align-self:start}
+  .rooms h2{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.8rem}
+  .room-btn{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;padding:.7rem .8rem;margin-bottom:.35rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .room-btn strong{display:block;font-weight:400;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
+  .room-btn span{display:block;font-size:.74rem;color:var(--ink-faint);line-height:1.4;margin-top:.15rem}
+  .room-btn:hover{background:var(--paper-2)}
+  .room-btn.on{background:var(--paper-2);border-color:var(--line);border-left-color:var(--ink)}
+  .code{margin-top:1.4rem;padding:1rem;border:1px dashed var(--line);font-size:.78rem;color:var(--ink-soft)}
+  .code b{display:block;font-weight:400;letter-spacing:.18em;text-transform:uppercase;font-size:.68rem;color:var(--ink);margin-bottom:.5rem}
+  .code ol{margin:0;padding-left:1.1rem}
+  .code li{margin-bottom:.35rem}
+
+  .room-head h2{font-size:clamp(1.5rem,3.2vw,2rem);text-transform:uppercase;letter-spacing:.02em}
+  .room-head p{color:var(--ink-soft);font-size:.92rem;margin-top:.3rem;max-width:56ch}
+  .room-head{padding-bottom:1.1rem;border-bottom:1px solid var(--line);margin-bottom:1.2rem}
+  .composer{background:var(--card-face);border:1px solid var(--line);padding:1rem;margin-bottom:1.4rem}
+  .composer textarea{min-height:92px;resize:vertical}
+  .composer .row{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:.7rem}
+  .count{font-size:.74rem;color:var(--ink-faint)}
+  .post{background:var(--card-face);border:1px solid var(--line);box-shadow:0 1px 0 var(--paper-edge);padding:1.1rem 1.2rem;margin-bottom:1rem}
+  .post.pinned{border-color:var(--ink)}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem;font-size:.78rem;color:var(--ink-faint);margin-bottom:.6rem}
+  .meta b{font-weight:400;color:var(--ink);letter-spacing:.04em}
+  .badge{border:1px solid var(--ink);color:var(--ink);padding:.05em .55em;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase}
+  .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;color:var(--ink)}
+  .actions{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.8rem}
+  .linkbtn{background:none;border:0;padding:0;font-family:inherit;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .linkbtn:hover{color:var(--ink)}
+  .replies{margin-top:.9rem;padding-left:1rem;border-left:2px solid var(--line)}
+  .reply{padding:.6rem 0;border-bottom:1px dashed var(--line-soft)}
+  .reply:last-of-type{border-bottom:0}
+  .reply-form{display:flex;gap:.6rem;margin-top:.7rem}
+  .reply-form input{flex:1}
+  .empty{text-align:center;color:var(--ink-faint);font-style:italic;padding:2rem 0}
+  .demo{background:var(--ink);color:var(--paper);text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1rem}
+
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr}
+    .rooms{position:static}
+    .room-list{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.4rem}
+    .room-btn{min-width:150px;margin:0}
+    .room-btn span{display:none}
+    .code{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="demo" id="demoBar" hidden>Preview with sample posts. Nothing here is real and nothing is saved.</div>
+
+<header>
+  <div class="wrap nav">
+    <a href="index.html" aria-label="The Mystery of Jesus Mail Club, home"><span class="logo" role="img" aria-label="The Mystery of Jesus Mail Club"></span></a>
+    <div class="nav-right">
+      <a class="nav-link" href="index.html">Back to site</a>
+      <button class="nav-link" id="signOutBtn" type="button" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<!-- loading -->
+<main class="center" id="vLoading"><p class="eyebrow">One moment&hellip;</p></main>
+
+<!-- sign in -->
+<main class="center" id="vSignIn" hidden>
+  <div class="card">
+    <span class="tag">Members only</span>
+    <h1>Enter the community</h1>
+    <p>Sign in with the email you used to join The Mystery of Jesus Mail Club. We'll email you a link, with no password to remember.</p>
+    <form id="signInForm" autocomplete="on">
+      <input type="email" id="signInEmail" placeholder="you@email.com" aria-label="Email address" autocomplete="email" required>
+      <button class="btn" id="signInBtn" type="submit">Email me a sign-in link</button>
+    </form>
+    <p class="msg" id="signInMsg" role="status"></p>
+    <p class="fine">Not a member yet? <a href="index.html">Become an investigator</a>.</p>
+  </div>
+</main>
+
+<!-- first name -->
+<main class="center" id="vName" hidden>
+  <div class="card">
+    <span class="tag">Welcome, investigator</span>
+    <h1>What should we call you?</h1>
+    <p>Your first name is shown with what you post.</p>
+    <form id="nameForm">
+      <input type="text" id="nameInput" placeholder="First name" maxlength="40" aria-label="First name" autocomplete="given-name" required>
+      <button class="btn" type="submit">Continue</button>
+    </form>
+    <p class="msg" id="nameMsg" role="status"></p>
+  </div>
+</main>
+
+<!-- not a member -->
+<main class="center" id="vDenied" hidden>
+  <div class="card">
+    <span class="tag">Members only</span>
+    <h1>We couldn't find your membership</h1>
+    <p>We looked for an active membership under <b id="deniedEmail"></b>. If you joined with a different email, sign out and try that one.</p>
+    <p class="fine">Still stuck? Write to <a href="mailto:thehopeclubmail@gmail.com?subject=Community%20access">thehopeclubmail@gmail.com</a>.</p>
+    <form><button class="btn ghost" type="button" id="deniedOut">Sign out</button></form>
+  </div>
+</main>
+
+<!-- not open yet / error -->
+<main class="center" id="vSoon" hidden>
+  <div class="card">
+    <span class="tag">Coming soon</span>
+    <h1>The community is almost open</h1>
+    <p>We're putting the finishing touches on it. Check back soon, investigator.</p>
+    <form><a class="btn ghost" href="index.html">Back to site</a></form>
+  </div>
+</main>
+
+<!-- the community -->
+<div class="wrap" id="vApp" hidden>
+  <div class="app">
+    <aside class="rooms">
+      <h2>Rooms</h2>
+      <div class="room-list" id="roomList"></div>
+      <div class="code">
+        <b>Code of the Court</b>
+        <ol>
+          <li><strong>Be kind.</strong> No insults or mocking, even when you disagree.</li>
+          <li><strong>Back it up.</strong> Share your verse with the book, chapter and verse.</li>
+          <li><strong>Keep it here.</strong> What members share stays in the community.</li>
+          <li><strong>No spoilers or selling.</strong></li>
+        </ol>
+      </div>
+    </aside>
+    <section>
+      <div class="room-head"><h2 id="roomTitle"></h2><p id="roomBlurb"></p></div>
+      <div class="composer">
+        <textarea id="postBody" maxlength="2000" aria-label="Write a post"></textarea>
+        <div class="row"><span class="count" id="postCount">0 / 2000</span><button class="btn small" id="postBtn" type="button">Post</button></div>
+        <p class="msg" id="postMsg" role="status"></p>
+      </div>
+      <div id="postList"></div>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+  const ROOMS = [
+    { id:'roll-call',     name:'Roll Call',            blurb:'Introduce yourself.',               long:'Say hello. Share your first name, where you are, and what brought you here.', prompt:'Hi, I’m… and I joined because…' },
+    { id:'deliberation',  name:'The Deliberation Room',blurb:'Think it through.',                  long:'Share clues and verses, work through the case, and debate each other kindly.', prompt:'What did you find in this month’s case?' },
+    { id:'bench',         name:'Approach the Bench',   blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
+    { id:'verdict',       name:'The Verdict Room',     blurb:'Submit your final verdict.',         long:'When your investigation is complete, post your final verdict here.',            prompt:'My verdict is…' },
+    { id:'prayer',        name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' }
+  ];
+  const $ = (id) => document.getElementById(id);
+  const VIEWS = ['vLoading','vSignIn','vName','vDenied','vSoon','vApp'];
+  function show(v){ VIEWS.forEach(x => { $(x).hidden = (x !== v); }); }
+  const PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+
+  let room = ROOMS[0].id, me = { uid:'', name:'', mod:false, title:'' }, store = null;
+
+  function ago(ts){
+    if(!ts) return 'just now';
+    const ms = ts.toMillis ? ts.toMillis() : ts;
+    const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
+    if(s < 60) return 'just now';
+    if(s < 3600) return Math.round(s/60) + ' min ago';
+    if(s < 86400) return Math.round(s/3600) + ' hr ago';
+    if(s < 604800) return Math.round(s/86400) + ' d ago';
+    return new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  }
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function metaLine(item){
+    const m = el('div','meta');
+    m.appendChild(el('b',null,item.authorName || 'Investigator'));
+    if(item.authorTitle) m.appendChild(el('span','badge',item.authorTitle));
+    m.appendChild(el('span',null,ago(item.createdAt)));
+    return m;
+  }
+
+  /* ---------- rooms + posts ---------- */
+  function renderRooms(){
+    const list = $('roomList'); list.textContent = '';
+    ROOMS.forEach(r => {
+      const b = el('button','room-btn' + (r.id === room ? ' on' : '')); b.type = 'button';
+      b.appendChild(el('strong',null,r.name)); b.appendChild(el('span',null,r.blurb));
+      b.addEventListener('click', () => { room = r.id; renderRooms(); openRoom(); });
+      list.appendChild(b);
+    });
+  }
+  let unsub = null;
+  function openRoom(){
+    const r = ROOMS.find(x => x.id === room);
+    $('roomTitle').textContent = r.name; $('roomBlurb').textContent = r.long;
+    $('postBody').placeholder = r.prompt; $('postBody').value = ''; $('postCount').textContent = '0 / 2000'; $('postMsg').textContent = '';
+    if(unsub){ unsub(); unsub = null; }
+    $('postList').textContent = '';
+    unsub = store.watchPosts(room, renderPosts);
+  }
+  function renderPosts(posts){
+    const box = $('postList'); box.textContent = '';
+    if(!posts.length){ box.appendChild(el('p','empty','No posts yet. Be the first to speak.')); return; }
+    posts.forEach(p => box.appendChild(postCard(p)));
+  }
+  function postCard(p){
+    const card = el('article','post'); card.appendChild(metaLine(p));
+    card.appendChild(el('p','body',p.body));
+    const acts = el('div','actions');
+    const rep = el('button','linkbtn','Replies'); rep.type = 'button'; acts.appendChild(rep);
+    const rpt = el('button','linkbtn','Report'); rpt.type = 'button'; acts.appendChild(rpt);
+    if(p.authorUid === me.uid || me.mod){ const del = el('button','linkbtn','Delete'); del.type = 'button'; acts.appendChild(del);
+      del.addEventListener('click', async () => { if(confirm('Delete this post?')) { try { await store.deletePost(p.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); }
+    card.appendChild(acts);
+    rpt.addEventListener('click', async () => { try { await store.report(p.id, null, room); rpt.textContent = 'Reported'; rpt.disabled = true; } catch(e){ alert('Could not send the report. Please try again.'); } });
+    let box = null, stop = null;
+    rep.addEventListener('click', () => {
+      if(box){ if(stop) stop(); box.remove(); box = null; stop = null; rep.textContent = 'Replies'; return; }
+      rep.textContent = 'Hide replies'; box = el('div','replies'); card.appendChild(box);
+      const list = el('div'); box.appendChild(list);
+      const form = el('form','reply-form'); const inp = el('input'); inp.type = 'text'; inp.maxLength = 1000; inp.placeholder = 'Write a reply'; inp.setAttribute('aria-label','Write a reply');
+      const send = el('button','btn small','Reply'); send.type = 'submit'; form.appendChild(inp); form.appendChild(send); box.appendChild(form);
+      form.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if(!t) return; send.disabled = true;
+        try { await store.addReply(p.id, t); inp.value = ''; } catch(err){ alert('Could not post your reply. Please try again.'); } send.disabled = false; });
+      stop = store.watchReplies(p.id, (rs) => {
+        list.textContent = '';
+        rs.forEach(r => { const d = el('div','reply'); d.appendChild(metaLine(r)); d.appendChild(el('p','body',r.body));
+          if(r.authorUid === me.uid || me.mod){ const b = el('button','linkbtn','Delete'); b.type = 'button'; b.style.marginTop = '.4rem';
+            b.addEventListener('click', async () => { if(confirm('Delete this reply?')) { try { await store.deleteReply(p.id, r.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); d.appendChild(b); }
+          list.appendChild(d); });
+      });
+    });
+    return card;
+  }
+  $('postBody').addEventListener('input', () => { $('postCount').textContent = $('postBody').value.length + ' / 2000'; });
+  $('postBtn').addEventListener('click', async () => {
+    const t = $('postBody').value.trim(); const msg = $('postMsg'); msg.className = 'msg'; msg.textContent = '';
+    if(!t){ msg.textContent = 'Write something first.'; return; }
+    $('postBtn').disabled = true;
+    try { await store.addPost(room, t); $('postBody').value = ''; $('postCount').textContent = '0 / 2000'; }
+    catch(e){ msg.className = 'msg err'; msg.textContent = 'Could not post. Please try again.'; }
+    $('postBtn').disabled = false;
+  });
+
+  function startApp(){ show('vApp'); $('signOutBtn').hidden = false; renderRooms(); openRoom(); }
+
+  /* ---------- preview (sample posts, no sign-in, nothing saved) ---------- */
+  if(PREVIEW){
+    $('demoBar').hidden = false;
+    me = { uid:'me', name:'You', mod:true, title:'Chief Investigator' };
+    const now = Date.now();
+    const sample = {
+      'roll-call':[{id:'a',authorName:'Fiona',authorTitle:'Chief Investigator',authorUid:'f',createdAt:now-3600e3,body:'Welcome, investigators! Tell us your first name and what brought you here.'},{id:'b',authorName:'Maria',authorUid:'m',createdAt:now-1800e3,body:'Hi, I’m Maria. A friend sent me the link and I couldn’t resist a mystery.'}],
+      'deliberation':[{id:'c',authorName:'Kerry-Ann',authorTitle:'Deputy Investigator',authorUid:'k',createdAt:now-7200e3,body:'Case 001 is open. What stood out to you in the interview notes?'}],
+      'bench':[], 'verdict':[], 'prayer':[{id:'d',authorName:'Dana',authorUid:'d',createdAt:now-86400e3,body:'Please pray for my mom this week. Thank you.'}]
+    };
+    store = {
+      watchPosts(r, cb){ cb(sample[r] || []); return () => {}; },
+      watchReplies(id, cb){ cb([{id:'r1',authorName:'Maria',authorUid:'m',createdAt:now-600e3,body:'Praying with you.'}]); return () => {}; },
+      async addPost(r, body){ sample[r] = [{id:String(Date.now()),authorName:me.name,authorTitle:me.title,authorUid:me.uid,createdAt:Date.now(),body}].concat(sample[r]||[]); renderPosts(sample[r]); },
+      async addReply(){}, async deletePost(id){ sample[room] = sample[room].filter(p => p.id !== id); renderPosts(sample[room]); }, async deleteReply(){}, async report(){}
+    };
+    startApp();
+  } else {
+    /* ---------- real: email-link sign in, membership checked on the server ---------- */
+    const V = '10.13.2', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
+    const [{ initializeApp }, A, F] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js')]);
+    const app = initializeApp({
+      apiKey: "AIzaSyCZxTTEvg4_YsPK6yKKPxqAabpc4VdxMs8", authDomain: "the-hope-club-ec254.firebaseapp.com", projectId: "the-hope-club-ec254",
+      storageBucket: "the-hope-club-ec254.firebasestorage.app", messagingSenderId: "172386862698", appId: "1:172386862698:web:655ad4950bcdb832b96c13"
+    });
+    const auth = A.getAuth(app), db = F.getFirestore(app);
+    const KEY = 'mjmcEmail';
+
+    $('signInForm').addEventListener('submit', async (e) => {
+      e.preventDefault(); const msg = $('signInMsg'); msg.className = 'msg'; msg.textContent = '';
+      const email = $('signInEmail').value.trim().toLowerCase(); $('signInBtn').disabled = true;
+      try {
+        await A.sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true });
+        try { localStorage.setItem(KEY, email); } catch(_) {}
+        msg.textContent = 'Check your email for your sign-in link. It may take a minute, and check your spam folder.';
+      } catch(err){ console.error(err); msg.className = 'msg err'; msg.textContent = 'Could not send the link. Please check the email and try again.'; }
+      $('signInBtn').disabled = false;
+    });
+    const out = () => A.signOut(auth).then(() => { me = { uid:'', name:'', mod:false, title:'' }; $('signOutBtn').hidden = true; show('vSignIn'); });
+    $('signOutBtn').addEventListener('click', out); $('deniedOut').addEventListener('click', out);
+
+    if(A.isSignInWithEmailLink(auth, location.href)){
+      let email = ''; try { email = localStorage.getItem(KEY) || ''; } catch(_) {}
+      if(!email) email = (window.prompt('Please type your email to finish signing in:') || '').trim().toLowerCase();
+      try { await A.signInWithEmailLink(auth, email, location.href); try { localStorage.removeItem(KEY); } catch(_) {} history.replaceState({}, '', location.pathname); }
+      catch(err){ console.error(err); history.replaceState({}, '', location.pathname); $('signInMsg').className = 'msg err'; $('signInMsg').textContent = 'That sign-in link has expired or was already used. Please request a new one.'; }
+    }
+
+    async function admit(user){
+      show('vLoading');
+      let res;
+      try { res = await fetch('/api/claim-member', { method:'POST', headers:{ Authorization:'Bearer ' + await user.getIdToken() } }); }
+      catch(e){ show('vSoon'); return; }
+      if(res.status === 503){ show('vSoon'); return; }
+      if(res.status === 403){ $('deniedEmail').textContent = user.email || 'that email'; $('signOutBtn').hidden = false; show('vDenied'); return; }
+      if(!res.ok){ show('vSoon'); return; }
+      const info = await res.json();
+      await user.getIdToken(true);
+      if(!user.displayName){ show('vName'); $('signOutBtn').hidden = false;
+        $('nameForm').onsubmit = async (e) => { e.preventDefault(); const n = $('nameInput').value.trim().slice(0, 40); if(!n) return;
+          try { await A.updateProfile(user, { displayName:n }); await user.getIdToken(true); begin(user, info); } catch(err){ $('nameMsg').className = 'msg err'; $('nameMsg').textContent = 'Could not save your name. Please try again.'; } };
+        return; }
+      begin(user, info);
+    }
+    function begin(user, info){
+      me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
+      store = {
+        watchPosts(r, cb){
+          return F.onSnapshot(F.query(F.collection(db,'community_posts'), F.where('room','==',r), F.limit(200)),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data())));
+              rows.sort((a,b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : Date.now()) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : Date.now()))); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        watchReplies(id, cb){
+          return F.onSnapshot(F.query(F.collection(db,'community_posts',id,'replies'), F.orderBy('createdAt','asc'), F.limit(200)),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data()))); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        addPost(r, body){ return F.addDoc(F.collection(db,'community_posts'), { room:r, body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
+        addReply(id, body){ return F.addDoc(F.collection(db,'community_posts',id,'replies'), { body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
+        deletePost(id){ return F.deleteDoc(F.doc(db,'community_posts',id)); },
+        deleteReply(id, rid){ return F.deleteDoc(F.doc(db,'community_posts',id,'replies',rid)); },
+        report(id, rid, r){ return F.addDoc(F.collection(db,'community_reports'), { postId:id, room:r, reporterUid:me.uid, createdAt:F.serverTimestamp() }); }
+      };
+      startApp();
+    }
+    A.onAuthStateChanged(auth, (user) => { if(user) admit(user); else show('vSignIn'); });
+  }
+</script>
+</body>
+</html>

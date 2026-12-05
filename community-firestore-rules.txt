@@ -1,0 +1,41 @@
+// Community rules. NOT a full rules file.
+// In Firebase console > Firestore Database > Rules, paste everything BELOW the dashed
+// line INSIDE your existing  match /databases/{database}/documents { ... }  block,
+// next to your existing reviews / newsletter rules. Do not delete those.
+// ---------------------------------------------------------------------------
+
+    function isMember() { return request.auth != null && request.auth.token.get('member', false) == true; }
+    function isMod()    { return isMember() && request.auth.token.get('mod', false) == true; }
+    function goodBody() {
+      return request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 2000;
+    }
+    function goodAuthor() {
+      return request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 60
+        && request.resource.data.authorTitle == request.auth.token.get('title', '')
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /community_posts/{postId} {
+      allow read: if isMember();
+      allow create: if isMember() && goodBody() && goodAuthor()
+        && request.resource.data.room in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer'];
+      allow update: if false;
+      allow delete: if isMember() && (resource.data.authorUid == request.auth.uid || isMod());
+
+      match /replies/{replyId} {
+        allow read: if isMember();
+        allow create: if isMember() && goodBody() && goodAuthor();
+        allow update: if false;
+        allow delete: if isMember() && (resource.data.authorUid == request.auth.uid || isMod());
+      }
+    }
+
+    match /community_reports/{reportId} {
+      allow create: if isMember() && request.resource.data.reporterUid == request.auth.uid;
+      allow read, delete: if isMod();
+      allow update: if false;
+    }
