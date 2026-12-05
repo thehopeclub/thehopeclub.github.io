@@ -64,10 +64,8 @@ module.exports = async (req, res) => {
       if (!account || !account.project_id || !account.client_email || !account.private_key) {
         return res.status(500).json({ error: 'service-account-missing-fields' });
       }
-      // some stores turn the key's line breaks into the two characters 
-; turn them back
-      account.private_key = String(account.private_key).replace(/\n/g, '
-');
+      // some stores turn the key's line breaks into a backslash and an n; turn them back
+      account.private_key = String(account.private_key).replace(/\\n/g, '\n');
       try { admin.initializeApp({ credential: admin.credential.cert(account) }); }
       catch (_) { return res.status(500).json({ error: 'service-account-rejected' }); }
     }
