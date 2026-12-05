@@ -211,34 +211,29 @@
   /* ---------------- postage stamp art ---------------- */
   .hero-art{display:flex;justify-content:center;perspective:1400px}
   .hero-photo{width:100%;max-width:min(430px,82vw);height:auto;display:block;border-radius:3px;box-shadow:0 32px 64px -30px rgba(20,16,13,.55);transform:rotate(-1.2deg)}
-  /* active case card */
-  .case-file{
-    width:100%;max-width:min(470px,92vw);text-align:left;
-    background:var(--paper-2);border:1px solid var(--line);border-radius:3px;
-    padding:clamp(1.5rem,3.4vw,2.3rem);
-    box-shadow:0 1px 0 var(--paper-edge),0 32px 64px -30px rgba(20,16,13,.45);
-    transform:rotate(-.8deg);
-    font-family:var(--font-type);font-size:.98rem;line-height:1.7;color:var(--ink-soft);
-  }
-  .case-file p{margin:0 0 .95rem}
+  /* hero fills the whole row now */
+  .hero.hero-solo{grid-template-columns:1fr;text-align:center;justify-items:center}
+  .hero-solo .hero-copy{max-width:52rem}
+  .hero-solo .hero-title{font-size:clamp(2.3rem,5.6vw,3.9rem)}
+  .hero-solo .hero-statement{margin-inline:auto;max-width:40ch}
+  .hero-solo .cta-row{justify-content:center}
+  /* active case pop-up (small) */
+  .modal-case .modal-box{width:min(430px,100%);padding:clamp(1.5rem,4vw,2.1rem);text-align:left;
+    font-family:var(--font-type);font-size:.93rem;line-height:1.65;color:var(--ink-soft)}
+  .modal-case p{margin:0 0 .8rem}
   .case-tag{
-    display:inline-block;margin:0 0 1.2rem !important;padding:.35em .8em;
+    display:inline-block;margin:0 0 1rem !important;padding:.35em .8em;
     border:1px solid var(--gold);color:var(--gold);
-    font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;
+    font-size:.66rem;letter-spacing:.2em;text-transform:uppercase;
   }
   .case-head{
-    font-family:var(--font-display);font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.12;
-    color:var(--ink);margin:0 0 .35rem;text-transform:uppercase;letter-spacing:.02em;
+    font-family:var(--font-display);font-size:clamp(1.45rem,3vw,1.8rem);line-height:1.12;
+    color:var(--ink);margin:0 0 .3rem;text-transform:uppercase;letter-spacing:.02em;
   }
-  .case-lead{font-style:italic;color:var(--gold);font-size:1.12rem;margin-bottom:1.1rem !important}
-  .case-file strong{color:var(--ink)}
-  .case-ask{color:var(--ink);font-weight:600;margin-top:1.2rem !important}
-  .case-btn{width:100%;text-align:center;margin-top:.4rem}
-  @media (max-width:860px){
-    .hero-copy{order:1}
-    .hero-art{order:2}
-    .case-file{transform:none}
-  }
+  .case-lead{font-style:italic;color:var(--gold);font-size:1.05rem;margin-bottom:.9rem !important}
+  .modal-case strong{color:var(--ink)}
+  .case-ask{color:var(--ink);font-weight:600;margin-top:1rem !important}
+  .case-btn{width:100%;text-align:center;margin-top:.3rem}
   .stamp{
     position:relative;
     width:min(330px,72vw);
@@ -641,7 +636,7 @@
 <main id="top">
 
   <!-- HERO — emotional first -->
-  <section class="hero wrap">
+  <section class="hero hero-solo wrap">
     <div class="hero-copy reveal">
       <p class="eyebrow">Your next mission awaits.</p>
       <h1 class="hero-title">Investigate the scriptures. <em>Uncover the truth.</em></h1>
@@ -650,21 +645,6 @@
         <a class="btn" href="https://checkout.thehopeclubmail.com/b/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
       </div>
       <p class="price-note">$10 a month · cancel anytime</p>
-    </div>
-
-    <div class="hero-art">
-      <!-- ACTIVE CASE: swap this card's text each month (case number, month, story) -->
-      <article class="case-file" aria-label="Active case">
-        <p class="case-tag">Case 001 <span aria-hidden="true">|</span> January 2027</p>
-        <h2 class="case-head">Attention, investigators!</h2>
-        <p class="case-lead">Your first case awaits.</p>
-        <p>This January, you will be assigned a mystery that has been discussed for centuries: <strong>Who is Jesus?</strong></p>
-        <p>Inside your envelope, you will find an investigation letter, an archived newspaper, and confidential interview notes.</p>
-        <p>Your mission is to examine the evidence, uncover hidden clues, and search your Bible for the truth.</p>
-        <p>Once your investigation is complete, submit your final verdict in our private investigator community.</p>
-        <p class="case-ask">Are you ready to take on the case?</p>
-        <a class="btn case-btn" href="https://checkout.thehopeclubmail.com/b/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
-      </article>
     </div>
   </section>
 
@@ -754,6 +734,23 @@
   </section>
 
 </main>
+
+<div class="modal modal-case" id="modal-case" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="Active case">
+    <button class="modal-close" type="button" aria-label="Close" data-close>&times;</button>
+    <!-- ACTIVE CASE: swap this pop-up's text each month (case number, month, story) -->
+    <p class="case-tag">Case 001 <span aria-hidden="true">|</span> January 2027</p>
+    <h2 class="case-head">Attention, investigators!</h2>
+    <p class="case-lead">Your first case awaits.</p>
+    <p>This January, you will be assigned a mystery that has been discussed for centuries: <strong>Who is Jesus?</strong></p>
+    <p>Inside your envelope, you will find an investigation letter, an archived newspaper, and confidential interview notes.</p>
+    <p>Your mission is to examine the evidence, uncover hidden clues, and search your Bible for the truth.</p>
+    <p>Once your investigation is complete, submit your final verdict in our private investigator community.</p>
+    <p class="case-ask">Are you ready to take on the case?</p>
+    <a class="btn case-btn" href="https://checkout.thehopeclubmail.com/b/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
+  </div>
+</div>
 
 <div class="modal" id="modal-shop" hidden>
   <div class="modal-backdrop" data-close></div>
@@ -1181,6 +1178,18 @@
         document.querySelectorAll('.modal').forEach(function(m){ if(!m.hidden) close(m); });
       }
     });
+  })();
+
+  // active case pop-up: opens once when someone arrives
+  (function(){
+    var m = document.getElementById('modal-case');
+    if(!m) return;
+    try{ if(sessionStorage.getItem('caseSeen') === '1') return; }catch(e){}
+    setTimeout(function(){
+      if(document.querySelector('.modal:not([hidden])')) return;
+      m.hidden = false; document.body.style.overflow = 'hidden';
+      try{ sessionStorage.setItem('caseSeen','1'); }catch(e){}
+    }, 1200);
   })();
 </script>
 
