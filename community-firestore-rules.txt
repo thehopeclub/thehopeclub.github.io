@@ -28,7 +28,9 @@
 
       match /replies/{replyId} {
         allow read: if isMember();
-        allow create: if isMember() && goodBody() && goodAuthor();
+        allow create: if isMember() && goodBody() && goodAuthor()
+          && (!('replyToName' in request.resource.data)
+              || (request.resource.data.replyToName is string && request.resource.data.replyToName.size() <= 60));
         allow update: if false;
         allow delete: if isMember() && (resource.data.authorUid == request.auth.uid || isMod());
       }

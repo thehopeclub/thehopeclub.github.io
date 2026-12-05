@@ -88,6 +88,10 @@
   .reply:last-of-type{border-bottom:0}
   .reply-form{display:flex;gap:.6rem;margin-top:.7rem}
   .reply-form input{flex:1}
+  .chip{display:flex;align-items:center;gap:.6rem;font-size:.76rem;color:var(--ink-soft);margin-top:.7rem;padding:.35rem .7rem;background:var(--paper-2);border:1px solid var(--line-soft)}
+  .chip button{margin-left:auto}
+  .replyto{display:block;font-size:.74rem;color:var(--ink-faint);margin-bottom:.15rem}
+  .reply .actions{margin-top:.35rem}
   .empty{text-align:center;color:var(--ink-faint);font-style:italic;padding:2rem 0}
   .demo{background:var(--ink);color:var(--paper);text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1rem}
 
@@ -269,16 +273,29 @@
       if(box){ if(stop) stop(); box.remove(); box = null; stop = null; rep.textContent = 'Replies'; return; }
       rep.textContent = 'Hide replies'; box = el('div','replies'); card.appendChild(box);
       const list = el('div'); box.appendChild(list);
+      let target = null;
+      const chip = el('div','chip'); chip.hidden = true; box.appendChild(chip);
       const form = el('form','reply-form'); const inp = el('input'); inp.type = 'text'; inp.maxLength = 1000; inp.placeholder = 'Write a reply'; inp.setAttribute('aria-label','Write a reply');
       const send = el('button','btn small','Reply'); send.type = 'submit'; form.appendChild(inp); form.appendChild(send); box.appendChild(form);
+      function setTarget(t){
+        target = t; chip.textContent = '';
+        if(!t){ chip.hidden = true; inp.placeholder = 'Write a reply'; return; }
+        chip.appendChild(el('span',null,'Replying to ' + t.name));
+        const x = el('button','linkbtn','Cancel'); x.type = 'button'; x.addEventListener('click', () => setTarget(null)); chip.appendChild(x);
+        chip.hidden = false; inp.placeholder = 'Reply to ' + t.name; inp.focus();
+      }
       form.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if(!t) return; send.disabled = true;
-        try { await store.addReply(p.id, t); inp.value = ''; } catch(err){ alert('Could not post your reply. Please try again.'); } send.disabled = false; });
+        try { await store.addReply(p.id, t, target); inp.value = ''; setTarget(null); } catch(err){ alert('Could not post your reply. Please try again.'); } send.disabled = false; });
       stop = store.watchReplies(p.id, (rs) => {
         list.textContent = '';
-        rs.forEach(r => { const d = el('div','reply'); d.appendChild(metaLine(r)); d.appendChild(el('p','body',r.body));
-          if(r.authorUid === me.uid || me.mod){ const b = el('button','linkbtn','Delete'); b.type = 'button'; b.style.marginTop = '.4rem';
-            b.addEventListener('click', async () => { if(confirm('Delete this reply?')) { try { await store.deleteReply(p.id, r.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); d.appendChild(b); }
-          list.appendChild(d); });
+        rs.forEach(r => { const d = el('div','reply'); d.appendChild(metaLine(r));
+          if(r.replyToName) d.appendChild(el('span','replyto','↪ replying to ' + r.replyToName));
+          d.appendChild(el('p','body',r.body));
+          const ra = el('div','actions');
+          const rb = el('button','linkbtn','Reply'); rb.type = 'button'; rb.addEventListener('click', () => setTarget({ name:r.authorName || 'Investigator', id:r.id })); ra.appendChild(rb);
+          if(r.authorUid === me.uid || me.mod){ const b = el('button','linkbtn','Delete'); b.type = 'button';
+            b.addEventListener('click', async () => { if(confirm('Delete this reply?')) { try { await store.deleteReply(p.id, r.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); ra.appendChild(b); }
+          d.appendChild(ra); list.appendChild(d); });
       });
     });
     return card;
@@ -307,7 +324,7 @@
     };
     store = {
       watchPosts(r, cb){ cb(sample[r] || []); return () => {}; },
-      watchReplies(id, cb){ cb([{id:'r1',authorName:'Maria',authorUid:'m',createdAt:now-600e3,body:'Praying with you.'}]); return () => {}; },
+      watchReplies(id, cb){ cb([{id:'r1',authorName:'Maria',authorUid:'m',createdAt:now-600e3,body:'Praying with you.'},{id:'r2',authorName:'Dana',authorUid:'d',createdAt:now-300e3,replyToName:'Maria',body:'Thank you, Maria. It means a lot.'}]); return () => {}; },
       async addPost(r, body){ sample[r] = [{id:String(Date.now()),authorName:me.name,authorTitle:me.title,authorUid:me.uid,createdAt:Date.now(),body}].concat(sample[r]||[]); renderPosts(sample[r]); },
       async addReply(){}, async deletePost(id){ sample[room] = sample[room].filter(p => p.id !== id); renderPosts(sample[room]); }, async deleteReply(){}, async report(){}
     };
@@ -374,7 +391,7 @@
             (err) => { console.error(err); cb([]); });
         },
         addPost(r, body){ return F.addDoc(F.collection(db,'community_posts'), { room:r, body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
-        addReply(id, body){ return F.addDoc(F.collection(db,'community_posts',id,'replies'), { body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
+        addReply(id, body, to){ const d = { body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }; if(to){ d.replyToName = String(to.name).slice(0,60); d.replyToId = to.id; } return F.addDoc(F.collection(db,'community_posts',id,'replies'), d); },
         deletePost(id){ return F.deleteDoc(F.doc(db,'community_posts',id)); },
         deleteReply(id, rid){ return F.deleteDoc(F.doc(db,'community_posts',id,'replies',rid)); },
         report(id, rid, r){ return F.addDoc(F.collection(db,'community_reports'), { postId:id, room:r, reporterUid:me.uid, createdAt:F.serverTimestamp() }); }
