@@ -7,7 +7,7 @@
 // Environment variables (set in Vercel, never in git):
 //   FIREBASE_SERVICE_ACCOUNT  the Firebase service-account JSON, as one string
 //   STRIPE_READ_KEY           a restricted Stripe key: read on Customers and Subscriptions only
-//   COMMUNITY_MODS            "email|Title,email|Title" e.g. "a@x.com|Chief Investigator,b@y.com|Deputy Investigator"
+//   COMMUNITY_MODS            "email|Title,email|" moderators; a blank title means no badge, e.g. "a@x.com|,b@y.com|Deputy Investigator"
 //   COMMUNITY_EXTRA_MEMBERS   optional, "email,email" for members Stripe can't see (e.g. prepaid)
 
 const admin = require('firebase-admin');
@@ -23,7 +23,8 @@ function modsMap() {
   const out = {};
   for (const entry of list('COMMUNITY_MODS')) {
     const [email, title] = entry.split('|');
-    if (email) out[email.trim().toLowerCase()] = (title || 'Moderator').trim();
+    // "email|Title" shows that title; "email|" (or just "email") is a moderator with no badge
+    if (email) out[email.trim().toLowerCase()] = (title || '').trim();
   }
   return out;
 }
