@@ -140,12 +140,15 @@
   <div class="card">
     <span class="tag">Members only</span>
     <h1>Enter the community</h1>
-    <p>Sign in with the email you used to join The Mystery of Jesus Mail Club. We'll email you a link, with no password to remember.</p>
+    <p>Sign in with the email you used to join The Mystery of Jesus Mail Club.</p>
     <form id="signInForm" autocomplete="on">
       <input type="email" id="signInEmail" placeholder="you@email.com" aria-label="Email address" autocomplete="email" required>
-      <button class="btn" id="signInBtn" type="submit">Email me a sign-in link</button>
+      <input type="password" id="signInPass" placeholder="Password" aria-label="Password" autocomplete="current-password">
+      <button class="btn" id="signInBtn" type="submit">Sign in</button>
+      <button class="btn ghost" id="linkBtn" type="button">First time? Email me a sign-in link</button>
     </form>
     <p class="msg" id="signInMsg" role="status"></p>
+    <p class="fine"><button type="button" class="linkbtn" id="forgotBtn">Forgot your password?</button></p>
     <p class="fine">Not a member yet? <a href="index.html">Become an investigator</a>.</p>
   </div>
 </main>
@@ -161,6 +164,21 @@
       <button class="btn" type="submit">Continue</button>
     </form>
     <p class="msg" id="nameMsg" role="status"></p>
+  </div>
+</main>
+
+<!-- set a password -->
+<main class="center" id="vPass" hidden>
+  <div class="card">
+    <span class="tag">One more thing</span>
+    <h1>Set a password</h1>
+    <p>Next time, sign in with your email and password. No emailed link needed. It stays on this device until you sign out.</p>
+    <form id="passForm">
+      <input type="password" id="passInput" placeholder="At least 8 characters" aria-label="New password" autocomplete="new-password" minlength="8" required>
+      <button class="btn" type="submit">Save password</button>
+      <button class="btn ghost" type="button" id="passSkip">Skip for now</button>
+    </form>
+    <p class="msg" id="passMsg" role="status"></p>
   </div>
 </main>
 
@@ -223,7 +241,7 @@
     { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' }
   ];
   const $ = (id) => document.getElementById(id);
-  const VIEWS = ['vLoading','vSignIn','vName','vDenied','vSoon','vApp'];
+  const VIEWS = ['vLoading','vSignIn','vName','vPass','vDenied','vSoon','vApp'];
   function show(v){ VIEWS.forEach(x => { $(x).hidden = (x !== v); }); }
   const PREVIEW = location.protocol === 'file:' && new URLSearchParams(location.search).get('preview') === '1'; // local testing only
 
@@ -391,16 +409,34 @@
     });
     const auth = A.getAuth(app), db = F.getFirestore(app);
     const KEY = 'mjmcEmail';
+    try { await A.setPersistence(auth, A.browserLocalPersistence); } catch(_) {}
 
+    const emailOk = () => { const i = $('signInEmail'); return i.value.trim() && i.checkValidity(); };
     $('signInForm').addEventListener('submit', async (e) => {
       e.preventDefault(); const msg = $('signInMsg'); msg.className = 'msg'; msg.textContent = '';
-      const email = $('signInEmail').value.trim().toLowerCase(); $('signInBtn').disabled = true;
+      const email = $('signInEmail').value.trim().toLowerCase(), pass = $('signInPass').value;
+      if(!pass){ msg.className = 'msg err'; msg.textContent = 'Type your password, or tap the sign-in link button if this is your first time.'; return; }
+      $('signInBtn').disabled = true;
+      try { await A.signInWithEmailAndPassword(auth, email, pass); try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} }
+      catch(err){ console.error(err); msg.className = 'msg err'; msg.textContent = 'That email and password don\u2019t match. If this is your first time, use the sign-in link button.'; }
+      $('signInBtn').disabled = false;
+    });
+    $('linkBtn').addEventListener('click', async () => {
+      const msg = $('signInMsg'); msg.className = 'msg'; msg.textContent = '';
+      if(!emailOk()){ msg.className = 'msg err'; msg.textContent = 'Type your email first.'; return; }
+      const email = $('signInEmail').value.trim().toLowerCase(); $('linkBtn').disabled = true;
       try {
         await A.sendSignInLinkToEmail(auth, email, { url: location.origin + location.pathname, handleCodeInApp: true });
         try { localStorage.setItem(KEY, email); } catch(_) {}
         msg.textContent = 'Check your email for your sign-in link. It may take a minute, and check your spam folder.';
       } catch(err){ console.error(err); msg.className = 'msg err'; msg.textContent = 'Could not send the link. Please check the email and try again.'; }
-      $('signInBtn').disabled = false;
+      $('linkBtn').disabled = false;
+    });
+    $('forgotBtn').addEventListener('click', async () => {
+      const msg = $('signInMsg'); msg.className = 'msg'; msg.textContent = '';
+      if(!emailOk()){ msg.className = 'msg err'; msg.textContent = 'Type your email first, then tap Forgot your password.'; return; }
+      try { await A.sendPasswordResetEmail(auth, $('signInEmail').value.trim().toLowerCase()); } catch(err){ console.error(err); }
+      msg.textContent = 'If that email is a member, a link to set a new password is on its way.';
     });
     const out = () => A.signOut(auth).then(() => { me = { uid:'', name:'', mod:false, title:'' }; $('signOutBtn').hidden = true; show('vSignIn'); });
     $('signOutBtn').addEventListener('click', out); $('deniedOut').addEventListener('click', out);
@@ -424,9 +460,18 @@
       await user.getIdToken(true);
       if(!user.displayName){ show('vName'); $('signOutBtn').hidden = false;
         $('nameForm').onsubmit = async (e) => { e.preventDefault(); const n = $('nameInput').value.trim().slice(0, 40); if(!n) return;
-          try { await A.updateProfile(user, { displayName:n }); await user.getIdToken(true); begin(user, info); } catch(err){ $('nameMsg').className = 'msg err'; $('nameMsg').textContent = 'Could not save your name. Please try again.'; } };
+          try { await A.updateProfile(user, { displayName:n }); await user.getIdToken(true); next(user, info); } catch(err){ $('nameMsg').className = 'msg err'; $('nameMsg').textContent = 'Could not save your name. Please try again.'; } };
         return; }
-      begin(user, info);
+      next(user, info);
+    }
+    function next(user, info){
+      let done = false; try { done = localStorage.getItem('mjmcPwDone') === '1'; } catch(_) {}
+      if(done){ begin(user, info); return; }
+      show('vPass'); $('signOutBtn').hidden = false;
+      $('passSkip').onclick = () => { try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} begin(user, info); };
+      $('passForm').onsubmit = async (e) => { e.preventDefault(); const m = $('passMsg'); m.className = 'msg'; m.textContent = '';
+        try { await A.updatePassword(user, $('passInput').value); try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} begin(user, info); }
+        catch(err){ console.error(err); m.className = 'msg err'; m.textContent = (err && err.code === 'auth/requires-recent-login') ? 'Please sign out and sign in again with the link, then set your password.' : 'Could not save that password. Use at least 8 characters.'; } };
     }
     function begin(user, info){
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
