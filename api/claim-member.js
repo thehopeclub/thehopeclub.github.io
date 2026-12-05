@@ -57,7 +57,15 @@ module.exports = async (req, res) => {
 
   try {
     if (!admin.apps.length) {
-      admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+      // say which part is wrong, never what the value is
+      let account;
+      try { account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); }
+      catch (_) { return res.status(500).json({ error: 'service-account-not-json' }); }
+      if (!account || !account.project_id || !account.client_email || !account.private_key) {
+        return res.status(500).json({ error: 'service-account-missing-fields' });
+      }
+      try { admin.initializeApp({ credential: admin.credential.cert(account) }); }
+      catch (_) { return res.status(500).json({ error: 'service-account-rejected' }); }
     }
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
