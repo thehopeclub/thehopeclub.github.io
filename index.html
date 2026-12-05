@@ -196,6 +196,16 @@
   /* quiet interlude */
   .quiet-note{text-align:center;padding-block:clamp(2.6rem,6vw,4.6rem)}
   .qn-text{font-family:var(--font-type);font-style:italic;font-size:clamp(1.2rem,2.5vw,1.75rem);line-height:1.5;color:var(--ink);max-width:30ch;margin:0 auto}
+  .perks{
+    list-style:none;margin:0;padding:clamp(1.4rem,3vw,2rem) 0;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem clamp(1rem,2.5vw,2.2rem);
+    border-block:1px solid var(--gold);
+  }
+  .perks li{
+    font-family:var(--font-type);font-size:.78rem;line-height:1.5;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-align:center;
+  }
+  @media (max-width:760px){.perks{grid-template-columns:1fr 1fr}}
   .qn-price{margin-top:1.5rem;font-family:var(--font-type);font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint)}
 
   /* ---------------- postage stamp art ---------------- */
@@ -658,10 +668,14 @@
     </div>
   </section>
 
-  <!-- quiet interlude -->
+  <!-- what you get -->
   <section class="quiet-note wrap reveal">
-    <p class="qn-text">Waiting, change, a hard stretch nobody knows about. It arrives anyway, and it leaves you lighter than it found you.</p>
-    <p class="qn-price">$10, cancel anytime.</p>
+    <ul class="perks">
+      <li>Monthly Evidence by Post</li>
+      <li>Case Files &amp; Documents</li>
+      <li>Members-Only Investigator Community</li>
+      <li>Cancel Anytime Subscription</li>
+    </ul>
   </section>
 
   <!-- JOHN 14:6 — the one area -->
