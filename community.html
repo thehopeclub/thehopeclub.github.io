@@ -170,13 +170,12 @@
 <!-- set a password -->
 <main class="center" id="vPass" hidden>
   <div class="card">
-    <span class="tag">One more thing</span>
+    <span class="tag">Almost in</span>
     <h1>Set a password</h1>
-    <p>Next time, sign in with your email and password. No emailed link needed. It stays on this device until you sign out.</p>
+    <p>Choose a password to finish joining. Next time, sign in with your email and password. No emailed link needed.</p>
     <form id="passForm">
       <input type="password" id="passInput" placeholder="At least 8 characters" aria-label="New password" autocomplete="new-password" minlength="8" required>
-      <button class="btn" type="submit">Save password</button>
-      <button class="btn ghost" type="button" id="passSkip">Skip for now</button>
+      <button class="btn" type="submit">Save password and enter</button>
     </form>
     <p class="msg" id="passMsg" role="status"></p>
   </div>
@@ -417,7 +416,7 @@
       const email = $('signInEmail').value.trim().toLowerCase(), pass = $('signInPass').value;
       if(!pass){ msg.className = 'msg err'; msg.textContent = 'Type your password, or tap the sign-in link button if this is your first time.'; return; }
       $('signInBtn').disabled = true;
-      try { await A.signInWithEmailAndPassword(auth, email, pass); try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} }
+      try { await A.signInWithEmailAndPassword(auth, email, pass); try { localStorage.setItem('mjmcPwSet', '1'); } catch(_) {} }
       catch(err){ console.error(err); msg.className = 'msg err'; msg.textContent = 'That email and password don\u2019t match. If this is your first time, use the sign-in link button.'; }
       $('signInBtn').disabled = false;
     });
@@ -465,12 +464,11 @@
       next(user, info);
     }
     function next(user, info){
-      let done = false; try { done = localStorage.getItem('mjmcPwDone') === '1'; } catch(_) {}
+      let done = false; try { done = localStorage.getItem('mjmcPwSet') === '1'; } catch(_) {}
       if(done){ begin(user, info); return; }
       show('vPass'); $('signOutBtn').hidden = false;
-      $('passSkip').onclick = () => { try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} begin(user, info); };
       $('passForm').onsubmit = async (e) => { e.preventDefault(); const m = $('passMsg'); m.className = 'msg'; m.textContent = '';
-        try { await A.updatePassword(user, $('passInput').value); try { localStorage.setItem('mjmcPwDone', '1'); } catch(_) {} begin(user, info); }
+        try { await A.updatePassword(user, $('passInput').value); try { localStorage.setItem('mjmcPwSet', '1'); } catch(_) {} begin(user, info); }
         catch(err){ console.error(err); m.className = 'msg err'; m.textContent = (err && err.code === 'auth/requires-recent-login') ? 'Please sign out and sign in again with the link, then set your password.' : 'Could not save that password. Use at least 8 characters.'; } };
     }
     function begin(user, info){
