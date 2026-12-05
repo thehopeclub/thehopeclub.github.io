@@ -5,7 +5,8 @@
 // whether they're in, and their title.
 //
 // Environment variables (set in Vercel, never in git):
-//   FIREBASE_SERVICE_ACCOUNT  the Firebase service-account JSON, as one string
+//   FIREBASE_SERVICE_ACCOUNT_B64  the Firebase service-account JSON, base64-encoded (one line, safe to paste)
+//   FIREBASE_SERVICE_ACCOUNT  or the raw JSON as one string (fallback)
 //   STRIPE_READ_KEY           a restricted Stripe key: read on Customers and Subscriptions only
 //   COMMUNITY_MODS            "email|Title,email|" moderators; a blank title means no badge, e.g. "a@x.com|,b@y.com|Deputy Investigator"
 //   COMMUNITY_EXTRA_MEMBERS   optional, "email,email" for members Stripe can't see (e.g. prepaid)
@@ -50,7 +51,7 @@ async function hasActiveMembership(email) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.STRIPE_READ_KEY) {
+  if (!(process.env.FIREBASE_SERVICE_ACCOUNT_B64 || process.env.FIREBASE_SERVICE_ACCOUNT) || !process.env.STRIPE_READ_KEY) {
     return res.status(503).json({ error: 'not-configured' });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
@@ -59,7 +60,13 @@ module.exports = async (req, res) => {
     if (!admin.apps.length) {
       // say which part is wrong, never what the value is
       let account;
-      try { account = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); }
+      try {
+        // the one-line base64 form survives copy and paste; the raw JSON form is the fallback
+        const raw = process.env.FIREBASE_SERVICE_ACCOUNT_B64
+          ? Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_B64.trim(), 'base64').toString('utf8')
+          : process.env.FIREBASE_SERVICE_ACCOUNT;
+        account = JSON.parse(raw);
+      }
       catch (_) { return res.status(500).json({ error: 'service-account-not-json' }); }
       if (!account || !account.project_id || !account.client_email || !account.private_key) {
         return res.status(500).json({ error: 'service-account-missing-fields' });
