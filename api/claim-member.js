@@ -49,10 +49,10 @@ async function hasActiveMembership(email) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   if (!process.env.FIREBASE_SERVICE_ACCOUNT || !process.env.STRIPE_READ_KEY) {
     return res.status(503).json({ error: 'not-configured' });
   }
+  if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
 
   try {
     if (!admin.apps.length) {

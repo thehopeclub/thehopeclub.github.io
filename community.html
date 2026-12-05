@@ -92,6 +92,16 @@
   .chip button{margin-left:auto}
   .replyto{display:block;font-size:.74rem;color:var(--ink-faint);margin-bottom:.15rem}
   .reply .actions{margin-top:.35rem}
+  .reacts{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.7rem;position:relative}
+  .chip-r{border:1px solid var(--line);background:var(--paper-2);padding:.12rem .6rem;border-radius:999px;font-size:.82rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .chip-r.mine{border-color:var(--ink);background:#fff}
+  .picker{display:inline-flex;gap:.15rem;background:#fff;border:1px solid var(--line);padding:.1rem .4rem;border-radius:999px}
+  .picker button{border:0;background:none;font-size:1.2rem;cursor:pointer;padding:.1rem .25rem;transition:transform .12s}
+  .picker button:hover{transform:scale(1.3)}
+  .pop{position:absolute;left:.6rem;bottom:.4rem;font-size:1.5rem;pointer-events:none;animation:pop .9s ease-out forwards}
+  @keyframes pop{0%{transform:translateY(0) scale(.6);opacity:1}100%{transform:translateY(-52px) scale(1.6);opacity:0}}
+  .quick{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
+  .quick button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.05rem;cursor:pointer;padding:.05rem .5rem}
   .empty{text-align:center;color:var(--ink-faint);font-style:italic;padding:2rem 0}
   .demo{background:var(--ink);color:var(--paper);text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1rem}
 
@@ -192,6 +202,7 @@
       <div class="room-head"><h2 id="roomTitle"></h2><p id="roomBlurb"></p></div>
       <div class="composer">
         <textarea id="postBody" maxlength="2000" aria-label="Write a post"></textarea>
+        <div class="quick" id="quickRow"></div>
         <div class="row"><span class="count" id="postCount">0 / 2000</span><button class="btn small" id="postBtn" type="button">Post</button></div>
         <p class="msg" id="postMsg" role="status"></p>
       </div>
@@ -211,7 +222,7 @@
   const $ = (id) => document.getElementById(id);
   const VIEWS = ['vLoading','vSignIn','vName','vDenied','vSoon','vApp'];
   function show(v){ VIEWS.forEach(x => { $(x).hidden = (x !== v); }); }
-  const PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
+  const PREVIEW = location.protocol === 'file:' && new URLSearchParams(location.search).get('preview') === '1'; // local testing only
 
   let room = ROOMS[0].id, me = { uid:'', name:'', mod:false, title:'' }, store = null;
 
@@ -224,6 +235,32 @@
     if(s < 86400) return Math.round(s/3600) + ' hr ago';
     if(s < 604800) return Math.round(s/86400) + ' d ago';
     return new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  }
+  const REACTS = [{k:'heart',e:'❤️'},{k:'pray',e:'🙏'},{k:'praise',e:'🙌'},{k:'smile',e:'😊'}];
+  const QUICK = ['🙏','❤️','🙌','😊','✨','🕊️'];
+  let stops = [];
+  function reactionBar(path, bag){
+    const wrap = el('div','reacts'), chips = el('span'), add = el('button','linkbtn','♡ React'), picker = el('span','picker');
+    add.type = 'button'; picker.hidden = true; wrap.appendChild(chips); wrap.appendChild(add); wrap.appendChild(picker);
+    let mine = null, counts = {};
+    function draw(){ chips.textContent = ''; REACTS.forEach(r => { if(counts[r.k]){ const b = el('button','chip-r' + (mine === r.k ? ' mine' : ''), r.e + ' ' + counts[r.k]); b.type = 'button'; b.addEventListener('click', () => pick(r)); chips.appendChild(b); } }); }
+    async function pick(r){
+      picker.hidden = true;
+      try { await store.setReaction(path, mine === r.k ? null : r.k); if(mine !== r.k){ const s = el('span','pop',r.e); wrap.appendChild(s); setTimeout(() => s.remove(), 900); } }
+      catch(_){ alert('Could not save your reaction. Please try again.'); }
+    }
+    REACTS.forEach(r => { const b = el('button',null,r.e); b.type = 'button'; b.setAttribute('aria-label','React ' + r.k); b.addEventListener('click', () => pick(r)); picker.appendChild(b); });
+    add.addEventListener('click', () => { picker.hidden = !picker.hidden; });
+    bag.push(store.watchReactions(path, (rows) => { counts = {}; mine = null; rows.forEach(x => { counts[x.kind] = (counts[x.kind] || 0) + 1; if(x.uid === me.uid) mine = x.kind; }); draw(); }));
+    return wrap;
+  }
+  function quickRow(){
+    const row = el('div','quick');
+    QUICK.forEach(e => { const b = el('button',null,e); b.type = 'button'; b.setAttribute('aria-label','Add ' + e);
+      b.addEventListener('click', () => { const t = $('postBody'); const a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd;
+        t.value = t.value.slice(0, a) + e + t.value.slice(z); t.focus(); const c = a + e.length; t.setSelectionRange(c, c); $('postCount').textContent = t.value.length + ' / 2000'; });
+      row.appendChild(b); });
+    return row;
   }
   function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   function metaLine(item){
@@ -254,6 +291,7 @@
     unsub = store.watchPosts(room, renderPosts);
   }
   function renderPosts(posts){
+    stops.forEach(f => f()); stops = [];
     const box = $('postList'); box.textContent = '';
     if(!posts.length){ box.appendChild(el('p','empty','No posts yet. Be the first to speak.')); return; }
     posts.forEach(p => box.appendChild(postCard(p)));
@@ -261,6 +299,7 @@
   function postCard(p){
     const card = el('article','post'); card.appendChild(metaLine(p));
     card.appendChild(el('p','body',p.body));
+    card.appendChild(reactionBar(['community_posts', p.id], stops));
     const acts = el('div','actions');
     const rep = el('button','linkbtn','Replies'); rep.type = 'button'; acts.appendChild(rep);
     const rpt = el('button','linkbtn','Report'); rpt.type = 'button'; acts.appendChild(rpt);
@@ -268,9 +307,9 @@
       del.addEventListener('click', async () => { if(confirm('Delete this post?')) { try { await store.deletePost(p.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); }
     card.appendChild(acts);
     rpt.addEventListener('click', async () => { try { await store.report(p.id, null, room); rpt.textContent = 'Reported'; rpt.disabled = true; } catch(e){ alert('Could not send the report. Please try again.'); } });
-    let box = null, stop = null;
+    let box = null, stop = null, rstops = [];
     rep.addEventListener('click', () => {
-      if(box){ if(stop) stop(); box.remove(); box = null; stop = null; rep.textContent = 'Replies'; return; }
+      if(box){ if(stop) stop(); rstops.forEach(f => f()); rstops = []; box.remove(); box = null; stop = null; rep.textContent = 'Replies'; return; }
       rep.textContent = 'Hide replies'; box = el('div','replies'); card.appendChild(box);
       const list = el('div'); box.appendChild(list);
       let target = null;
@@ -287,10 +326,12 @@
       form.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if(!t) return; send.disabled = true;
         try { await store.addReply(p.id, t, target); inp.value = ''; setTarget(null); } catch(err){ alert('Could not post your reply. Please try again.'); } send.disabled = false; });
       stop = store.watchReplies(p.id, (rs) => {
+        rstops.forEach(f => f()); rstops = [];
         list.textContent = '';
         rs.forEach(r => { const d = el('div','reply'); d.appendChild(metaLine(r));
           if(r.replyToName) d.appendChild(el('span','replyto','↪ replying to ' + r.replyToName));
           d.appendChild(el('p','body',r.body));
+          d.appendChild(reactionBar(['community_posts', p.id, 'replies', r.id], rstops));
           const ra = el('div','actions');
           const rb = el('button','linkbtn','Reply'); rb.type = 'button'; rb.addEventListener('click', () => setTarget({ name:r.authorName || 'Investigator', id:r.id })); ra.appendChild(rb);
           if(r.authorUid === me.uid || me.mod){ const b = el('button','linkbtn','Delete'); b.type = 'button';
@@ -310,7 +351,7 @@
     $('postBtn').disabled = false;
   });
 
-  function startApp(){ show('vApp'); $('signOutBtn').hidden = false; renderRooms(); openRoom(); }
+  function startApp(){ const q = $('quickRow'); if(q && !q.firstChild) q.appendChild(quickRow()); show('vApp'); $('signOutBtn').hidden = false; renderRooms(); openRoom(); }
 
   /* ---------- preview (sample posts, no sign-in, nothing saved) ---------- */
   if(PREVIEW){
@@ -326,11 +367,19 @@
       watchPosts(r, cb){ cb(sample[r] || []); return () => {}; },
       watchReplies(id, cb){ cb([{id:'r1',authorName:'Maria',authorUid:'m',createdAt:now-600e3,body:'Praying with you.'},{id:'r2',authorName:'Dana',authorUid:'d',createdAt:now-300e3,replyToName:'Maria',body:'Thank you, Maria. It means a lot.'}]); return () => {}; },
       async addPost(r, body){ sample[r] = [{id:String(Date.now()),authorName:me.name,authorTitle:me.title,authorUid:me.uid,createdAt:Date.now(),body}].concat(sample[r]||[]); renderPosts(sample[r]); },
+      reacts:{}, rl:{},
+      watchReactions(path, cb){ const k = path.join('/'); (this.rl[k] = this.rl[k] || []).push(cb); cb(this.reacts[k] || []); return () => { this.rl[k] = (this.rl[k] || []).filter(f => f !== cb); }; },
+      async setReaction(path, kind){ const k = path.join('/'); const rows = (this.reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); this.reacts[k] = rows; (this.rl[k] || []).forEach(f => f(rows)); },
       async addReply(){}, async deletePost(id){ sample[room] = sample[room].filter(p => p.id !== id); renderPosts(sample[room]); }, async deleteReply(){}, async report(){}
     };
     startApp();
   } else {
+    await startReal();
+  }
+  async function startReal(){
     /* ---------- real: email-link sign in, membership checked on the server ---------- */
+    let probe = null; try { probe = await fetch('/api/claim-member', { cache:'no-store' }); } catch(_) {}
+    if(!probe || probe.status === 503 || probe.status === 404){ show('vSoon'); return; }
     const V = '10.13.2', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
     const [{ initializeApp }, A, F] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js')]);
     const app = initializeApp({
@@ -380,7 +429,7 @@
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
         watchPosts(r, cb){
-          return F.onSnapshot(F.query(F.collection(db,'community_posts'), F.where('room','==',r), F.limit(200)),
+          return F.onSnapshot(F.query(F.collection(db,'community_posts'), F.where('room','==',r), F.limit(60)),
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data())));
               rows.sort((a,b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : Date.now()) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : Date.now()))); cb(rows); },
             (err) => { console.error(err); cb([]); });
@@ -392,6 +441,15 @@
         },
         addPost(r, body){ return F.addDoc(F.collection(db,'community_posts'), { room:r, body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
         addReply(id, body, to){ const d = { body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }; if(to){ d.replyToName = String(to.name).slice(0,60); d.replyToId = to.id; } return F.addDoc(F.collection(db,'community_posts',id,'replies'), d); },
+        watchReactions(path, cb){
+          return F.onSnapshot(F.collection(db, ...path, 'reactions'),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(d.data())); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        setReaction(path, kind){
+          const ref = F.doc(db, ...path, 'reactions', me.uid);
+          return kind ? F.setDoc(ref, { uid:me.uid, kind, createdAt:F.serverTimestamp() }) : F.deleteDoc(ref);
+        },
         deletePost(id){ return F.deleteDoc(F.doc(db,'community_posts',id)); },
         deleteReply(id, rid){ return F.deleteDoc(F.doc(db,'community_posts',id,'replies',rid)); },
         report(id, rid, r){ return F.addDoc(F.collection(db,'community_reports'), { postId:id, room:r, reporterUid:me.uid, createdAt:F.serverTimestamp() }); }

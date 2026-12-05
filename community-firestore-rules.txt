@@ -19,12 +19,24 @@
         && request.resource.data.createdAt == request.time;
     }
 
+    function goodReaction(uid) {
+      return request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.kind in ['heart', 'pray', 'praise', 'smile'];
+    }
+
     match /community_posts/{postId} {
       allow read: if isMember();
       allow create: if isMember() && goodBody() && goodAuthor()
         && request.resource.data.room in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer'];
       allow update: if false;
       allow delete: if isMember() && (resource.data.authorUid == request.auth.uid || isMod());
+
+      match /reactions/{uid} {
+        allow read: if isMember();
+        allow create, update: if isMember() && goodReaction(uid);
+        allow delete: if isMember() && request.auth.uid == uid;
+      }
 
       match /replies/{replyId} {
         allow read: if isMember();
@@ -33,6 +45,12 @@
               || (request.resource.data.replyToName is string && request.resource.data.replyToName.size() <= 60));
         allow update: if false;
         allow delete: if isMember() && (resource.data.authorUid == request.auth.uid || isMod());
+
+        match /reactions/{uid} {
+          allow read: if isMember();
+          allow create, update: if isMember() && goodReaction(uid);
+          allow delete: if isMember() && request.auth.uid == uid;
+        }
       }
     }
 
