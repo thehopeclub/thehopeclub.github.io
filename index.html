@@ -672,8 +672,7 @@
   <section class="reviews" id="reviews">
     <div class="wrap">
       <div class="sec-head reveal">
-        <p class="eyebrow">Words of Hope</p>
-        <h2>From <em>our</em> members</h2>
+        <h2>Reviews</h2>
       </div>
 
       <p class="swipe-hint" id="swipeHint" aria-hidden="true">&larr;&ensp;swipe&ensp;&rarr;</p>
@@ -702,7 +701,7 @@
           </div>
           <div class="rf-field">
             <label class="rf-label" for="rfMsg">Your message</label>
-            <textarea class="rf-textarea" id="rfMsg" name="message" maxlength="1000" placeholder="Share how The Hope Club has helped you&hellip;" required></textarea>
+            <textarea class="rf-textarea" id="rfMsg" name="message" maxlength="1000" placeholder="Share how The Mystery of Jesus Mail Club has helped you&hellip;" required></textarea>
           </div>
           <input class="hp-field" type="text" id="rfCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="rf-actions">
@@ -1322,7 +1321,13 @@
 
   onSnapshot(query(collection(db,'reviews'), orderBy('createdAt','desc')), (snap) => {
     reviews = [];
-    snap.forEach(d => reviews.push(Object.assign({ id:d.id }, d.data())));
+    // reviews from before the rebrand stay in the database but are not shown
+    const SHOW_FROM = new Date('2026-12-05T00:00:00-05:00').getTime();
+    snap.forEach(d => {
+      const data = d.data();
+      if(data.createdAt && data.createdAt.toMillis && data.createdAt.toMillis() < SHOW_FROM) return;
+      reviews.push(Object.assign({ id:d.id }, data));
+    });
     render();
   }, (err) => { console.error('reviews load', err); });
 
