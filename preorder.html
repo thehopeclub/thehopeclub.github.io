@@ -17,6 +17,11 @@
   .tag{display:inline-block;margin-top:1.1rem;padding:.4em 1em;border:1px solid var(--ink);font-size:.66rem;letter-spacing:.22em;text-transform:uppercase}
   h1{font-size:clamp(1.9rem,8vw,2.6rem);line-height:1.1;text-transform:uppercase;font-weight:400;margin:1rem 0 .6rem}
   .sub{color:var(--ink-soft);font-size:1rem;margin-bottom:1.4rem}
+  .inside-h{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.6rem}
+  .inside{list-style:none;margin:0 0 1.5rem;padding:0;text-align:left;display:grid;gap:.45rem}
+  .inside li{display:flex;gap:.8rem;align-items:center;padding:.65rem .9rem;border:1px solid var(--line);background:#F5F5F5;font-size:.9rem}
+  .inside li i{flex:none;width:1.15rem;height:1.15rem;border:2px solid var(--ink);position:relative}
+  .inside li i::after{content:"";position:absolute;left:.25rem;top:-.25rem;width:.38rem;height:.72rem;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(40deg)}
   form{display:flex;flex-direction:column;gap:.6rem}
   input[type=text],input[type=email]{width:100%;font-family:inherit;font-size:1rem;color:var(--ink);background:#fff;border:1px solid var(--line);padding:.85em .9em;border-radius:0}
   input:focus{outline:2px solid var(--ink);outline-offset:1px}
@@ -34,6 +39,13 @@
   <span class="tag">Case 001 <span aria-hidden="true">|</span> January 2027</span>
   <h1>Pre-order your first case</h1>
   <p class="sub">$10 a month &middot; cancel anytime</p>
+  <p class="inside-h">Inside your envelope</p>
+  <ul class="inside">
+    <li><i></i>An investigation letter</li>
+    <li><i></i>An archived newspaper</li>
+    <li><i></i>Confidential interview notes</li>
+    <li><i></i>Your welcome letter</li>
+  </ul>
   <form id="preForm" data-checkout="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" novalidate>
     <input type="text" id="pFirst" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="given-name" required>
     <input type="email" id="pEmail" placeholder="you@email.com" aria-label="Email address" maxlength="200" autocomplete="email" required>
