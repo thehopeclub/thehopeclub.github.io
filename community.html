@@ -456,7 +456,8 @@
       };
       startApp();
     }
-    A.onAuthStateChanged(auth, (user) => { if(user) admit(user); else show('vSignIn'); });
+    // the main site signs visitors in as anonymous guests for reviews; only a real email counts here
+    A.onAuthStateChanged(auth, (user) => { if(user && user.email) admit(user); else show('vSignIn'); });
   }
 </script>
 </body>
