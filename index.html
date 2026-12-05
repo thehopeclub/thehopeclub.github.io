@@ -234,6 +234,12 @@
   .modal-case strong{color:var(--ink)}
   .case-ask{color:var(--ink);font-weight:600;margin-top:1rem !important}
   .case-btn{width:100%;text-align:center;margin-top:.3rem}
+  .case-form{display:flex;flex-direction:column;gap:.55rem;margin-top:.6rem}
+  .case-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+  .case-form input[type=text],.case-form input[type=email]{width:100%;font-family:inherit;font-size:.9rem;color:var(--ink);background:#fff;border:1px solid var(--line);padding:.7em .8em;border-radius:0}
+  .case-form input:focus{outline:2px solid var(--ink);outline-offset:1px}
+  .case-msg{min-height:1.2em;font-size:.8rem;color:#8a1f1f;margin:0 !important}
+  .case-fine{font-size:.68rem;line-height:1.4;color:var(--ink-faint);margin:0 !important}
   .stamp{
     position:relative;
     width:min(330px,72vw);
@@ -743,11 +749,18 @@
     <h2 class="case-head">Attention, investigators!</h2>
     <p class="case-lead">Your first case awaits.</p>
     <p>This January, you will be assigned a mystery that has been discussed for centuries: <strong>Who is Jesus?</strong></p>
-    <p>Inside your envelope, you will find an investigation letter, an archived newspaper, and confidential interview notes.</p>
-    <p>Your mission is to examine the evidence, uncover hidden clues, and search your Bible for the truth.</p>
-    <p>Once your investigation is complete, submit your final verdict in our private investigator community.</p>
     <p class="case-ask">Are you ready to take on the case?</p>
-    <a class="btn case-btn" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
+    <form class="case-form" id="caseForm" data-checkout="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" novalidate>
+      <div class="row2">
+        <input type="text" id="cfFirst" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="given-name" required>
+        <input type="text" id="cfLast" placeholder="Last name" aria-label="Last name" maxlength="40" autocomplete="family-name">
+      </div>
+      <input type="email" id="cfEmail" placeholder="you@email.com" aria-label="Email address" maxlength="200" autocomplete="email" required>
+      <input class="hp-field" type="text" id="cfCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn case-btn" id="cfBtn" type="submit">Become an Investigator</button>
+      <p class="case-msg" id="cfMsg" role="status"></p>
+      <p class="case-fine">By continuing, you agree to get emails from The Mystery of Jesus Mail Club. Unsubscribe anytime.</p>
+    </form>
   </div>
 </div>
 
@@ -1065,11 +1078,12 @@
   // The newsletter is sent from The Hope Club's LeadStack workspace, so every signup goes there too.
   // Where it came from rides along: a Times QR code can carry ?utm_source=times&utm_campaign=<place>.
   const LEADSTACK_FORM = 'https://go.draftclicks.com/api/forms/onQEuK2lHY8v9sAO1QUS/submit';
-  async function sendToLeadStack(n, v){
+  async function sendToLeadStack(n, v, src){
     const q = new URLSearchParams(location.search);
     const attribution = { landingPage: location.href, referrer: document.referrer || null };
     [['utm_source','utmSource'],['utm_medium','utmMedium'],['utm_campaign','utmCampaign'],['utm_content','utmContent'],['utm_term','utmTerm']]
       .forEach(([k, key]) => { if(q.get(k)) attribution[key] = q.get(k); });
+    if(src && !attribution.utmSource) attribution.utmSource = src;
     const r = await fetch(LEADSTACK_FORM, { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ values:{ name:n.slice(0,60), email:v.slice(0,200) }, attribution }) });
     if(!r.ok) throw new Error('LeadStack ' + r.status);
@@ -1083,6 +1097,31 @@
         await addDoc(collection(db,'newsletter'), { email: v.slice(0,200), createdAt: serverTimestamp() });
       } else { throw err; }
     }
+  }
+  // pop-up: save first name, last name and email, then send them to checkout
+  const caseForm = document.getElementById('caseForm');
+  if(caseForm){
+    caseForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('cfMsg'), go = document.getElementById('cfBtn');
+      const f = (document.getElementById('cfFirst').value || '').trim();
+      const l = (document.getElementById('cfLast').value || '').trim();
+      const v = (document.getElementById('cfEmail').value || '').trim();
+      const bot = document.getElementById('cfCompany');
+      msg.textContent = '';
+      if(!f){ msg.textContent = 'Please enter your first name.'; return; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ msg.textContent = 'Please enter a valid email.'; return; }
+      go.disabled = true; const label = go.textContent; go.textContent = 'One moment\u2026';
+      const full = (f + ' ' + l).trim();
+      // a filled hidden field is a bot: send nobody anywhere
+      if(!(bot && bot.value)){
+        const saving = Promise.allSettled([saveToFirestore(f, v), sendToLeadStack(full, v, 'case-popup')]);
+        await Promise.race([saving, new Promise(r => setTimeout(r, 3000))]);
+      }
+      const base = caseForm.getAttribute('data-checkout');
+      window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(v);
+      setTimeout(() => { go.disabled = false; go.textContent = label; }, 4000);
+    });
   }
   if(form){
     form.addEventListener('submit', async (e) => {
