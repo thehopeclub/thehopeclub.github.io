@@ -155,6 +155,7 @@
   .rk-bar{height:6px;background:#E3E3E0;border-radius:99px;margin:.6rem 0 .3rem;overflow:hidden}
   .rk-bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .6s}
   .rk-note{font-size:.7rem;color:var(--ink-soft);line-height:1.4}
+  .rk-how{font-size:.64rem;color:var(--ink-faint);line-height:1.45;margin-top:.7rem !important;padding-top:.6rem;border-top:1px dashed var(--line)}
   .rk-ladder{margin-top:.6rem;display:grid;gap:.2rem}
   .rk-step{display:flex;gap:.5rem;align-items:center;font-size:.7rem;opacity:.42}
   .rk-step.got{opacity:1}
@@ -332,43 +333,49 @@
 
   /* ---------- ranks: solve a case and move up ---------- */
   const CASE = { id:'001', name:'Case 001' };          // change this each month when a new case opens
+  const PTS = { message:1, perDay:15, solved:25 };   // a message is 1 point (up to 15 a day); a solved case is 25
   const TIERS = [
-    { n:0, name:'Recruit',             icon:'🔎' },
-    { n:1, name:'Investigator',        icon:'🕵️' },
-    { n:2, name:'Detective',           icon:'🗝️' },
-    { n:3, name:'Inspector',           icon:'🏅' },
-    { n:5, name:'Master Investigator', icon:'👑' }
+    { n:0,   name:'Rookie',              icon:'🔎' },
+    { n:15,  name:'Investigator',        icon:'🕵️' },
+    { n:50,  name:'Detective',           icon:'🗝️' },
+    { n:110, name:'Inspector',           icon:'🏅' },
+    { n:200, name:'Master Investigator', icon:'👑' }
   ];
-  let members = new Map(), lastRows = [], myPrev = null, unsubMembers = null;
+  let members = new Map(), lastRows = [], myPrevPts = null, myPrevSolved = null, unsubMembers = null;
   function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
-  function tierFor(count){ let t = TIERS[0]; TIERS.forEach(x => { if(count >= x.n) t = x; }); return t; }
-  function nextTier(count){ return TIERS.find(x => x.n > count) || null; }
+  function pointsOf(uid){ const m = members.get(uid); return ((m && m.xp) || 0) + PTS.solved * solvedOf(uid).length; }
+  function tierFor(pts){ let t = TIERS[0]; TIERS.forEach(x => { if(pts >= x.n) t = x; }); return t; }
+  function nextTier(pts){ return TIERS.find(x => x.n > pts) || null; }
   function renderRank(){
     const box = $('rankCard'); box.textContent = '';
-    const count = solvedOf(me.uid).length, t = tierFor(count), nx = nextTier(count);
+    const pts = pointsOf(me.uid), t = tierFor(pts), nx = nextTier(pts), solved = solvedOf(me.uid).length;
     const top = el('div', 'rk-top'); top.appendChild(el('span', 'rk-ico', t.icon));
     const tx = el('div'); tx.appendChild(el('small', null, 'Your rank')); tx.appendChild(el('strong', null, t.name)); top.appendChild(tx); box.appendChild(top);
-    const bar = el('div', 'rk-bar'), fill = el('i'); fill.style.width = (nx ? Math.round(100 * (count - t.n) / (nx.n - t.n)) : 100) + '%'; bar.appendChild(fill); box.appendChild(bar);
-    box.appendChild(el('p', 'rk-note', count + (count === 1 ? ' case solved' : ' cases solved') + (nx ? ' · ' + (nx.n - count) + ' more to reach ' + nx.name : ' · the top rank')));
+    const bar = el('div', 'rk-bar'), fill = el('i'); fill.style.width = (nx ? Math.round(100 * (pts - t.n) / (nx.n - t.n)) : 100) + '%'; bar.appendChild(fill); box.appendChild(bar);
+    box.appendChild(el('p', 'rk-note', pts + ' points' + (nx ? ' · ' + (nx.n - pts) + ' more to reach ' + nx.name : ' · the top rank') + ' · ' + solved + (solved === 1 ? ' case solved' : ' cases solved')));
     const lad = el('div', 'rk-ladder');
-    TIERS.forEach(x => { const r = el('div', 'rk-step' + (count >= x.n ? ' got' : '') + (x.n === t.n ? ' on' : '')); r.appendChild(el('span', null, x.icon)); r.appendChild(el('b', null, x.name)); r.appendChild(el('em', null, x.n === 0 ? 'start' : x.n + (x.n === 1 ? ' case' : ' cases'))); lad.appendChild(r); });
+    TIERS.forEach(x => { const r = el('div', 'rk-step' + (pts >= x.n ? ' got' : '') + (x.n === t.n ? ' on' : '')); r.appendChild(el('span', null, x.icon)); r.appendChild(el('b', null, x.name)); r.appendChild(el('em', null, x.n === 0 ? 'start' : x.n + ' pts')); lad.appendChild(r); });
     box.appendChild(lad);
+    box.appendChild(el('p', 'rk-how', '💬 Chat: 1 point per message (up to ' + PTS.perDay + ' a day)  ·  ✓ Solve a case: ' + PTS.solved + ' points'));
   }
-  function celebrate(before, after){
+  function celebrate(kind, after){
     const p = $('promo'); p.textContent = '';
-    const t = tierFor(after), nx = nextTier(after), up = tierFor(before).n !== t.n, c = el('div', 'promo-card');
-    c.appendChild(el('div', 'promo-ico', t.icon)); c.appendChild(el('h2', null, up ? 'Promoted!' : 'Case solved!'));
-    c.appendChild(el('p', null, up ? 'You are now a' : 'You are a')); c.appendChild(el('strong', null, t.name));
-    if(nx) c.appendChild(el('p', null, (nx.n - after) + (nx.n - after === 1 ? ' more case' : ' more cases') + ' to reach ' + nx.name));
+    const pts = after, t = tierFor(pts), nx = nextTier(pts), c = el('div', 'promo-card');
+    c.appendChild(el('div', 'promo-ico', kind === 'rank' ? t.icon : '🔍')); c.appendChild(el('h2', null, kind === 'rank' ? 'Promoted!' : 'Case solved!'));
+    c.appendChild(el('p', null, kind === 'rank' ? 'You are now a' : 'You earned ' + PTS.solved + ' points and are a')); c.appendChild(el('strong', null, t.name));
+    if(nx) c.appendChild(el('p', null, (nx.n - pts) + ' more points to reach ' + nx.name));
     const ok = el('button', 'btn small', 'Keep investigating'); ok.type = 'button'; ok.style.marginTop = '1rem'; ok.addEventListener('click', () => { p.hidden = true; }); c.appendChild(ok); p.appendChild(c);
     for(let i = 0; i < 24; i++){ const f = el('span', 'conf', ['🎉', '✨', '🔎', '🙌', '⭐'][i % 5]); f.style.left = (Math.random() * 100) + '%'; f.style.animationDelay = (Math.random() * .7) + 's'; p.appendChild(f); }
     p.hidden = false;
   }
   function updateMembers(rows){
     members = new Map(rows.map(r => [r.uid, r]));
-    const now = solvedOf(me.uid).length;
-    if(myPrev !== null && now > myPrev) celebrate(myPrev, now);
-    myPrev = now; renderRank();
+    const pts = pointsOf(me.uid), solved = solvedOf(me.uid).length;
+    if(myPrevPts !== null){
+      if(tierFor(pts).n > tierFor(myPrevPts).n) celebrate('rank', pts);
+      else if(solved > myPrevSolved) celebrate('case', pts);
+    }
+    myPrevPts = pts; myPrevSolved = solved; renderRank();
     if(lastRows.length) renderStream(lastRows);
   }
   async function markSolved(m, on){
@@ -461,7 +468,7 @@
     if(!own && !grouped){
       const who = el('div', 'who'); who.appendChild(el('b', null, m.authorName || 'Investigator'));
       if(m.authorTitle) who.appendChild(el('span', 'badge', m.authorTitle));
-      const tr = tierFor(solvedOf(m.authorUid).length); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name));
+      const tr = tierFor(pointsOf(m.authorUid)); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name));
       col.appendChild(who);
     }
     const bub = el('div', 'bub'); col.appendChild(bub);
@@ -520,6 +527,7 @@
     sending = true; $('sendBtn').disabled = true;
     try {
       await store.addMessage(room, { body:text, replyTo });
+      store.addPoint().catch(() => {});
       $('msgText').value = ''; grow(); setReply(null); $('tray').hidden = true;
       setTimeout(() => { const b = $('stream'); b.scrollTop = b.scrollHeight; }, 60);
     } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
@@ -544,7 +552,7 @@
       ], 'deliberation':[ { id:'g', authorUid:'k', authorName:'Kerry-Ann', authorTitle:'Moderator', createdAt:now-5400e3, body:'Case 001 is open. What stood out to you in the interview notes?' } ],
       'bench':[], 'verdict':[], 'prayer':[ { id:'h', authorUid:'d', authorName:'Dana', createdAt:now-86400e3, body:'Please pray for my mom this week. Thank you.' } ]
     };
-    const watchers = {}, reacts = {}, rl = {}; let memberRows = [{ uid:'f', name:'Fiona', solved:['001'] }, { uid:'m', name:'Maria', solved:['001'] }, { uid:'d', name:'Dana', solved:[] }, { uid:'me', name:'You', solved:[] }], memberCb = [];
+    const watchers = {}, reacts = {}, rl = {}; let memberRows = [{ uid:'f', name:'Fiona', solved:['001'], xp:70 }, { uid:'m', name:'Maria', solved:['001'], xp:12 }, { uid:'d', name:'Dana', solved:[], xp:6 }, { uid:'me', name:'You', solved:[], xp:9 }], memberCb = [];
     function push(r){ (watchers[r] || []).forEach(f => f((data[r] || []).slice())); }
     store = {
       watchMessages(r, cb){ (watchers[r] = watchers[r] || []).push(cb); cb((data[r] || []).slice()); return () => { watchers[r] = (watchers[r] || []).filter(f => f !== cb); }; },
@@ -553,6 +561,7 @@
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
       async report(){},
+      async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
       async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
     };
@@ -650,6 +659,15 @@
           await F.addDoc(F.collection(db, 'community_rooms', r, 'messages'), d);
         },
         async deleteMessage(r, id){ await F.deleteDoc(F.doc(db, 'community_rooms', r, 'messages', id)); },
+        async addPoint(){
+          const ref = F.doc(db, 'community_members', me.uid), n = new Date(), today = n.getUTCFullYear() * 10000 + (n.getUTCMonth() + 1) * 100 + n.getUTCDate();
+          await F.runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref), d = snap.exists() ? snap.data() : {};
+            const count = (d.day || 0) === today ? (d.dayCount || 0) : 0;
+            if(count >= 15) return;
+            tx.set(ref, { name:String(me.name).slice(0, 60), solved:Array.isArray(d.solved) ? d.solved : [], xp:(d.xp || 0) + 1, day:today, dayCount:count + 1, updatedAt:F.serverTimestamp() }, { merge:true });
+          });
+        },
         watchMembers(cb){
           return F.onSnapshot(F.collection(db, 'community_members'),
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ uid:d.id }, d.data()))); cb(rows); },

@@ -41,14 +41,31 @@ service cloud.firestore {
       }
     }
 
-    // ranks: everyone can see them, only moderators can change them
+    // ranks: everyone can see them. A member's own point count goes up by one per message (15 a day at most).
+    // Only moderators can change which cases someone has solved.
+    function today() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
     match /community_members/{uid} {
       allow read: if isMember();
-      allow create, update: if isMod()
-        && request.resource.data.solved is list
-        && request.resource.data.solved.size() <= 200
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 60;
+      allow create: if isMember() && request.auth.uid == uid
+        && request.resource.data.xp == 1 && request.resource.data.dayCount == 1 && request.resource.data.day == today()
+        && request.resource.data.solved is list && request.resource.data.solved.size() == 0
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow create: if isMod()
+        && request.resource.data.get('xp', 0) == 0
+        && request.resource.data.solved is list && request.resource.data.solved.size() <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if isMember() && request.auth.uid == uid
+        && request.resource.data.solved == resource.data.get('solved', [])
+        && request.resource.data.xp == resource.data.get('xp', 0) + 1
+        && request.resource.data.day == today()
+        && ((resource.data.get('day', 0) == today()
+             && request.resource.data.dayCount == resource.data.get('dayCount', 0) + 1
+             && request.resource.data.dayCount <= 15)
+            || (resource.data.get('day', 0) != today() && request.resource.data.dayCount == 1))
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow update: if isMod()
+        && request.resource.data.get('xp', 0) == resource.data.get('xp', 0)
+        && request.resource.data.solved is list && request.resource.data.solved.size() <= 200;
       allow delete: if false;
     }
 
