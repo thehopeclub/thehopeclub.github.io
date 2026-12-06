@@ -100,8 +100,8 @@
   .m.own .col{align-items:flex-end}
   .who{display:flex;align-items:center;gap:.4rem;font-size:.72rem;margin:0 0 .15rem .3rem}
   .who b{font-weight:700;letter-spacing:.03em}
-  .m.own .who{justify-content:flex-end;margin:0 .3rem .15rem 0}
-  .badge{border:1px solid var(--ink);color:var(--ink);padding:.02em .5em;font-size:.56rem;letter-spacing:.16em;text-transform:uppercase}
+  .m.own .who{align-self:stretch;justify-content:flex-start;margin:0 0 .15rem .3rem}
+  .badge{color:var(--ink-soft);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase}
   .bub{position:relative;background:#fff;border:1px solid var(--line-soft);border-radius:16px 16px 16px 4px;padding:.5rem .75rem .3rem;box-shadow:0 1px 0 rgba(0,0,0,.04);min-width:0;max-width:100%}
   .m.own .bub{background:var(--ink);color:#fff;border-color:var(--ink);border-radius:16px 16px 4px 16px}
   .m.grp:not(.own) .bub{border-top-left-radius:6px}
@@ -349,7 +349,7 @@
   function tierFor(pts){ let t = TIERS[0]; TIERS.forEach(x => { if(pts >= x.n) t = x; }); return t; }
   function nextTier(pts){ return TIERS.find(x => x.n > pts) || null; }
   function renderRank(){
-    const box = $('rankCard'); box.textContent = '';
+    const box = $('rankCard'); box.textContent = ''; box.hidden = !!me.mod; if(me.mod) return;
     const pts = pointsOf(me.uid), t = tierFor(pts), nx = nextTier(pts), solved = solvedOf(me.uid).length;
     const top = el('div', 'rk-top'); top.appendChild(el('span', 'rk-ico', t.icon));
     const tx = el('div'); tx.appendChild(el('small', null, 'Your rank')); tx.appendChild(el('strong', null, t.name)); top.appendChild(tx); box.appendChild(top);
@@ -373,7 +373,7 @@
   function updateMembers(rows){
     members = new Map(rows.map(r => [r.uid, r]));
     const pts = pointsOf(me.uid), solved = solvedOf(me.uid).length;
-    if(myPrevPts !== null){
+    if(myPrevPts !== null && !me.mod){
       if(tierFor(pts).n > tierFor(myPrevPts).n) celebrate('rank', pts);
       else if(solved > myPrevSolved) celebrate('case', pts);
     }
@@ -417,7 +417,7 @@
   function openRoom(){
     const r = ROOMS.find(x => x.id === room);
     $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
-    $('msgText').placeholder = r.prompt; $('msgText').value = ''; grow();
+    $('msgText').placeholder = ''; $('msgText').value = ''; grow();
     setReply(null); $('tray').hidden = true;
     if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
     stops.forEach(f => f()); stops = [];
@@ -473,7 +473,7 @@
     if(!grouped){
       const who = el('div', 'who'); const nm = el('b', null, m.authorName || 'Investigator'); nm.style.color = colorFor(m.authorUid); who.appendChild(nm);
       if(m.authorTitle) who.appendChild(el('span', 'badge', m.authorTitle));
-      const tr = tierFor(pointsOf(m.authorUid)); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name));
+      if(!m.authorTitle){ const tr = tierFor(pointsOf(m.authorUid)); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name)); }
       col.appendChild(who);
     }
     const bub = el('div', 'bub'); col.appendChild(bub);
@@ -532,7 +532,7 @@
     sending = true; $('sendBtn').disabled = true;
     try {
       await store.addMessage(room, { body:text, replyTo });
-      store.addPoint().catch(() => {});
+      if(!me.mod) store.addPoint().catch(() => {});
       $('msgText').value = ''; grow(); setReply(null); $('tray').hidden = true;
       setTimeout(() => { const b = $('stream'); b.scrollTop = b.scrollHeight; }, 60);
     } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
