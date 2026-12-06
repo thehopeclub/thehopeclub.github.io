@@ -53,68 +53,109 @@
   .msg.err{color:#8a1f1f}
   .fine{margin-top:1.1rem;font-size:.76rem !important;color:var(--ink-faint) !important}
 
-  /* the community itself */
-  .app{display:grid;grid-template-columns:260px 1fr;gap:clamp(1.4rem,3vw,2.6rem);padding-block:clamp(1.4rem,3vw,2.4rem)}
-  .rooms{position:sticky;top:90px;align-self:start}
-  .rooms h2{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.8rem}
-  .room-btn{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;padding:.7rem .8rem;margin-bottom:.35rem;cursor:pointer;font-family:inherit;color:var(--ink)}
-  .room-btn strong{display:block;font-weight:400;font-size:.9rem;letter-spacing:.06em;text-transform:uppercase}
-  .room-btn span{display:block;font-size:.74rem;color:var(--ink-faint);line-height:1.4;margin-top:.15rem}
-  .room-btn .ico{display:none}
-  .room-btn:hover{background:var(--paper-2)}
-  .room-btn.on{background:var(--paper-2);border-color:var(--line);border-left-color:var(--ink)}
-  .code{margin-top:1.4rem;padding:1rem;border:1px dashed var(--line);font-size:.78rem;color:var(--ink-soft)}
-  .code b{display:block;font-weight:400;letter-spacing:.18em;text-transform:uppercase;font-size:.68rem;color:var(--ink);margin-bottom:.5rem}
-  .code ol{margin:0;padding-left:1.1rem}
-  .code li{margin-bottom:.35rem}
+  /* the community: a chat app (rooms in a drawer on phones, a side column on computers) */
+  body.in-app{overflow:hidden;overscroll-behavior:none}
+  body.in-app header{display:none}
+  .demo{position:fixed;left:8px;bottom:78px;z-index:99;background:var(--ink);color:#fff;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .6rem;opacity:.85;pointer-events:none}
+  #vApp{display:flex;height:100vh;height:100dvh;width:100%;background:#fff}
 
-  .room-head h2{font-size:clamp(1.5rem,3.2vw,2rem);text-transform:uppercase;letter-spacing:.02em}
-  .room-head p{color:var(--ink-soft);font-size:.92rem;margin-top:.3rem;max-width:56ch}
-  .room-head{padding-bottom:1.1rem;border-bottom:1px solid var(--line);margin-bottom:1.2rem}
-  .composer{background:var(--card-face);border:1px solid var(--line);padding:1rem;margin-bottom:1.4rem}
-  .composer textarea{min-height:92px;resize:vertical}
-  .composer .row{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:.7rem}
-  .count{font-size:.74rem;color:var(--ink-faint)}
-  .post{background:var(--card-face);border:1px solid var(--line);box-shadow:0 1px 0 var(--paper-edge);padding:1.1rem 1.2rem;margin-bottom:1rem}
-  .post.pinned{border-color:var(--ink)}
-  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem .8rem;font-size:.78rem;color:var(--ink-faint);margin-bottom:.6rem}
-  .meta b{font-weight:400;color:var(--ink);letter-spacing:.04em}
-  .badge{border:1px solid var(--ink);color:var(--ink);padding:.05em .55em;font-size:.6rem;letter-spacing:.16em;text-transform:uppercase}
-  .body{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem;color:var(--ink)}
-  .actions{display:flex;flex-wrap:wrap;gap:1rem;margin-top:.8rem}
-  .linkbtn{background:none;border:0;padding:0;font-family:inherit;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-  .linkbtn:hover{color:var(--ink)}
-  .replies{margin-top:.9rem;padding-left:1rem;border-left:2px solid var(--line)}
-  .reply{padding:.6rem 0;border-bottom:1px dashed var(--line-soft)}
-  .reply:last-of-type{border-bottom:0}
-  .reply-form{display:flex;gap:.6rem;margin-top:.7rem}
-  .reply-form input{flex:1}
-  .chip{display:flex;align-items:center;gap:.6rem;font-size:.76rem;color:var(--ink-soft);margin-top:.7rem;padding:.35rem .7rem;background:var(--paper-2);border:1px solid var(--line-soft)}
-  .chip button{margin-left:auto}
-  .replyto{display:block;font-size:.74rem;color:var(--ink-faint);margin-bottom:.15rem}
-  .reply .actions{margin-top:.35rem}
-  .reacts{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.7rem;position:relative}
-  .chip-r{border:1px solid var(--line);background:var(--paper-2);padding:.12rem .6rem;border-radius:999px;font-size:.82rem;cursor:pointer;font-family:inherit;color:var(--ink)}
-  .chip-r.mine{border-color:var(--ink);background:#fff}
-  .picker{display:inline-flex;gap:.15rem;background:#fff;border:1px solid var(--line);padding:.1rem .4rem;border-radius:999px}
-  .picker button{border:0;background:none;font-size:1.2rem;cursor:pointer;padding:.1rem .25rem;transition:transform .12s}
-  .picker button:hover{transform:scale(1.3)}
-  .pop{position:absolute;left:.6rem;bottom:.4rem;font-size:1.5rem;pointer-events:none;animation:pop .9s ease-out forwards}
+  .drawer{width:280px;flex:none;border-right:1px solid var(--line-soft);background:#fff;display:flex;flex-direction:column;overflow-y:auto}
+  .dhead{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-bottom:1px solid var(--line-soft);padding-top:max(.9rem,env(safe-area-inset-top))}
+  .dlogo{display:block;flex:none;height:48px;aspect-ratio:700/645;background:url('logo-mystery-of-jesus.png') center/contain no-repeat}
+  .dhead b{font-weight:400;font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);line-height:1.45}
+  .rooms-h{padding:1rem 1rem .4rem;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint)}
+  .room{display:flex;gap:.8rem;align-items:center;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:.7rem 1rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .room:hover{background:var(--paper-2)}
+  .room.on{background:var(--paper-2);border-left-color:var(--ink)}
+  .ri{font-size:1.35rem;width:1.8rem;text-align:center;flex:none}
+  .rt strong{display:block;font-weight:400;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;line-height:1.3}
+  .rt small{display:block;font-size:.72rem;color:var(--ink-faint);line-height:1.35}
+  .rules{margin:1rem;padding:.9rem;border:1px dashed var(--line);font-size:.74rem;color:var(--ink-soft)}
+  .rules b{display:block;font-weight:400;letter-spacing:.18em;text-transform:uppercase;font-size:.64rem;color:var(--ink);margin-bottom:.45rem}
+  .rules ol{margin:0;padding-left:1.1rem}
+  .rules li{margin-bottom:.3rem}
+  .dfoot{margin-top:auto;padding:1rem;display:flex;gap:.6rem;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55}
+
+  .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}
+  .top{display:flex;align-items:center;gap:.7rem;padding:.6rem .9rem;border-bottom:1px solid var(--line-soft);padding-top:max(.6rem,env(safe-area-inset-top))}
+  .top .ri{font-size:1.5rem}
+  .tt{min-width:0}
+  .tt h1{font-size:.95rem;font-weight:400;letter-spacing:.05em;text-transform:uppercase;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tt p{font-size:.72rem;color:var(--ink-faint);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .iconbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;font-size:1.15rem;font-family:inherit;padding:0}
+  .iconbtn:hover{background:var(--paper-2)}
+  .iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .menubtn{display:none}
+
+  .stream{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:.6rem .8rem 1rem;background:#F4F4F2;-webkit-overflow-scrolling:touch}
+  .day{text-align:center;margin:1rem 0 .4rem}
+  .day span{display:inline-block;background:#fff;border:1px solid var(--line-soft);border-radius:999px;padding:.15rem .8rem;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .m{display:flex;gap:.5rem;margin-top:.8rem;max-width:100%}
+  .m.grp{margin-top:.15rem}
+  .m.own{justify-content:flex-end}
+  .av{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:.85rem;align-self:flex-end}
+  .m.grp .av{background:none}
+  .col{max-width:min(80%,540px);display:flex;flex-direction:column;min-width:0}
+  .m.own .col{align-items:flex-end}
+  .who{display:flex;align-items:center;gap:.4rem;font-size:.72rem;margin:0 0 .15rem .3rem}
+  .who b{font-weight:400;letter-spacing:.04em}
+  .badge{border:1px solid var(--ink);color:var(--ink);padding:.02em .5em;font-size:.56rem;letter-spacing:.16em;text-transform:uppercase}
+  .bub{position:relative;background:#fff;border:1px solid var(--line-soft);border-radius:16px 16px 16px 4px;padding:.5rem .75rem .3rem;box-shadow:0 1px 0 rgba(0,0,0,.04);min-width:0;max-width:100%}
+  .m.own .bub{background:var(--ink);color:#fff;border-color:var(--ink);border-radius:16px 16px 4px 16px}
+  .m.grp:not(.own) .bub{border-top-left-radius:6px}
+  .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem;line-height:1.45}
+  .tm{display:block;text-align:right;font-size:.6rem;opacity:.55;margin-top:.1rem}
+  .ph{display:block;max-width:100%;width:min(320px,68vw);border-radius:10px;margin:.1rem 0 .3rem;cursor:zoom-in;background:#ddd;min-height:90px;object-fit:cover}
+  .phgone{font-size:.78rem;opacity:.6;padding:.3rem 0}
+  .quote{display:flex;flex-direction:column;border-left:3px solid currentColor;padding:.2rem .55rem;margin-bottom:.4rem;font-size:.74rem;background:rgba(0,0,0,.05);border-radius:4px;cursor:pointer;min-width:0}
+  .m.own .quote{background:rgba(255,255,255,.14)}
+  .quote b{font-weight:400;letter-spacing:.04em;opacity:.85}
+  .quote span{opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .m.flash .bub{outline:2px solid #8A8072;outline-offset:2px}
+
+  .reacts{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin-top:.2rem;position:relative}
+  .chip-r{border:1px solid var(--line);background:#fff;padding:.05rem .5rem;border-radius:999px;font-size:.8rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+  .chip-r.mine{border-color:var(--ink)}
+  .picker{display:inline-flex;gap:.1rem;background:#fff;border:1px solid var(--line);padding:.1rem .35rem;border-radius:999px}
+  .picker button{border:0;background:none;font-size:1.2rem;cursor:pointer;padding:.1rem .22rem;transition:transform .12s}
+  .picker button:hover{transform:scale(1.25)}
+  .pop{position:absolute;left:.4rem;bottom:.2rem;font-size:1.5rem;pointer-events:none;animation:pop .9s ease-out forwards}
   @keyframes pop{0%{transform:translateY(0) scale(.6);opacity:1}100%{transform:translateY(-52px) scale(1.6);opacity:0}}
-  .quick{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
-  .quick button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.05rem;cursor:pointer;padding:.05rem .5rem}
-  .empty{text-align:center;color:var(--ink-faint);font-style:italic;padding:2rem 0}
-  .demo{background:var(--ink);color:var(--paper);text-align:center;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;padding:.55rem 1rem}
+  .acts{display:flex;gap:.9rem;margin-top:.05rem;margin-left:.3rem}
+  .linkbtn{background:none;border:0;padding:.15rem 0;font-family:inherit;font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);cursor:pointer}
+  .linkbtn:hover{color:var(--ink)}
+  .empty{text-align:center;color:var(--ink-faint);padding:3rem 1rem}
+  .empty .big{font-size:2.6rem;margin-bottom:.4rem}
+  .empty .sm{font-size:.8rem}
 
-  @media (max-width:820px){
-    .app{grid-template-columns:78px minmax(0,1fr);gap:.8rem;padding-block:1rem}
-    .rooms{position:sticky;top:76px}
-    .rooms h2,.code,.room-btn .sub{display:none}
-    .room-btn{padding:.55rem .15rem;text-align:center;margin-bottom:.3rem;border-left-width:2px}
-    .room-btn strong{font-size:.58rem;letter-spacing:.03em;line-height:1.25;overflow-wrap:anywhere}
-    .room-btn .ico{display:block;font-size:1.3rem;margin-bottom:.1rem}
-    .room-head h2{font-size:1.3rem}
-    .logo{height:46px}
+  .replybar,.photoprev,.tray{border-top:1px solid var(--line-soft);background:#fff;padding:.45rem .8rem}
+  .replybar{display:flex;align-items:center;gap:.4rem;font-size:.76rem;border-left:3px solid var(--ink)}
+  .replybar em{font-style:normal;color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .replybar button,.photoprev button{margin-left:auto;border:0;background:none;font-size:1rem;cursor:pointer;color:var(--ink-soft);padding:.2rem .4rem}
+  .photoprev{display:flex;align-items:center;gap:.6rem}
+  .photoprev img{max-height:84px;max-width:55%;border-radius:8px;display:block}
+  .tray{display:flex;gap:.3rem;flex-wrap:wrap}
+  .tray button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.2rem;cursor:pointer;padding:.1rem .55rem}
+  .composer{display:flex;align-items:flex-end;gap:.45rem;padding:.55rem .7rem max(.55rem,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:#fff}
+  .composer textarea{flex:1;min-width:0;font-family:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:20px;padding:.6em .95em;max-height:140px;resize:none;overflow-y:auto}
+  .sendbtn{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
+  .sendbtn:disabled{opacity:.45}
+  .sendbtn svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lightbox{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);display:grid;place-items:center;cursor:zoom-out;padding:1rem}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:6px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:95;background:var(--ink);color:#fff;font-size:.8rem;padding:.6rem 1rem;border-radius:999px;max-width:88vw;text-align:center}
+
+  @media (max-width:880px){
+    .drawer{position:fixed;inset:0 auto 0 0;z-index:60;transform:translateX(-104%);transition:transform .25s ease;width:min(300px,86vw);box-shadow:0 0 40px rgba(0,0,0,.25)}
+    .drawer.open{transform:none}
+    .menubtn{display:inline-grid}
+    .col{max-width:84%}
+  }
+  @media (min-width:881px){
+    .scrim{display:none !important}
+    .stream{padding:1rem max(1.2rem,calc((100% - 760px)/2)) 1.4rem}
+    .composer,.replybar,.photoprev,.tray{padding-left:max(.8rem,calc((100% - 760px)/2));padding-right:max(.8rem,calc((100% - 760px)/2))}
   }
 </style>
 </head>
@@ -203,33 +244,44 @@
 </main>
 
 <!-- the community -->
-<div class="wrap" id="vApp" hidden>
-  <div class="app">
-    <aside class="rooms">
-      <h2>Rooms</h2>
-      <div class="room-list" id="roomList"></div>
-      <div class="code">
-        <b>Code of the Court</b>
-        <ol>
-          <li><strong>Be kind.</strong> No insults or mocking, even when you disagree.</li>
-          <li><strong>Back it up.</strong> Share your verse with the book, chapter and verse.</li>
-          <li><strong>Keep it here.</strong> What members share stays in the community.</li>
-          <li><strong>No spoilers or selling.</strong></li>
-        </ol>
-      </div>
-    </aside>
-    <section>
-      <div class="room-head"><h2 id="roomTitle"></h2><p id="roomBlurb"></p></div>
-      <div class="composer">
-        <textarea id="postBody" maxlength="2000" aria-label="Write a post"></textarea>
-        <div class="quick" id="quickRow"></div>
-        <div class="row"><span class="count" id="postCount">0 / 2000</span><button class="btn small" id="postBtn" type="button">Post</button></div>
-        <p class="msg" id="postMsg" role="status"></p>
-      </div>
-      <div id="postList"></div>
-    </section>
-  </div>
+<div id="vApp" hidden>
+  <aside class="drawer" id="drawer" aria-label="Rooms">
+    <div class="dhead"><span class="dlogo" role="img" aria-label="The Mystery of Jesus Mail Club"></span><b>The Mystery of Jesus<br>Mail Club</b></div>
+    <div class="rooms-h">Rooms</div>
+    <div id="roomList"></div>
+    <div class="rules">
+      <b>Code of the Court</b>
+      <ol>
+        <li><strong>Be kind.</strong> No insults or mocking, even when you disagree.</li>
+        <li><strong>Back it up.</strong> Share your verse with the book, chapter and verse.</li>
+        <li><strong>Keep it here.</strong> What members share stays in the community.</li>
+        <li><strong>No spoilers or selling.</strong></li>
+      </ol>
+    </div>
+    <div class="dfoot">
+      <a class="btn ghost small" href="index.html">Back to site</a>
+      <button class="btn ghost small" id="drawerOut" type="button">Sign out</button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <section class="pane">
+    <div class="top">
+      <button class="iconbtn menubtn" id="menuBtn" type="button" aria-label="Show the rooms"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="ri" id="roomIcon"></span>
+      <div class="tt"><h1 id="roomTitle"></h1><p id="roomSub"></p></div>
+    </div>
+    <div class="stream" id="stream" role="log" aria-live="polite"></div>
+    <div class="replybar" id="replyBar" hidden></div>
+    <div class="tray" id="tray" hidden></div>
+    <form class="composer" id="composer" autocomplete="off">
+      <button class="iconbtn" id="emojiBtn" type="button" aria-label="Emoji">😊</button>
+      <textarea id="msgText" rows="1" maxlength="2000" aria-label="Write a message"></textarea>
+      <button class="sendbtn" id="sendBtn" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+    </form>
+  </section>
 </div>
+<div class="toast" id="toast" hidden role="status"></div>
 
 <script type="module">
   const ROOMS = [
@@ -241,157 +293,185 @@
   ];
   const $ = (id) => document.getElementById(id);
   const VIEWS = ['vLoading','vSignIn','vName','vPass','vDenied','vSoon','vApp'];
-  function show(v){ VIEWS.forEach(x => { $(x).hidden = (x !== v); }); }
+  function show(v){ VIEWS.forEach(x => { $(x).hidden = (x !== v); }); document.body.classList.toggle('in-app', v === 'vApp'); }
   const PREVIEW = location.protocol === 'file:' && new URLSearchParams(location.search).get('preview') === '1'; // local testing only
 
   let room = ROOMS[0].id, me = { uid:'', name:'', mod:false, title:'' }, store = null;
-
-  function ago(ts){
-    if(!ts) return 'just now';
-    const ms = ts.toMillis ? ts.toMillis() : ts;
-    const s = Math.max(1, Math.round((Date.now() - ms) / 1000));
-    if(s < 60) return 'just now';
-    if(s < 3600) return Math.round(s/60) + ' min ago';
-    if(s < 86400) return Math.round(s/3600) + ' hr ago';
-    if(s < 604800) return Math.round(s/86400) + ' d ago';
-    return new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric'});
-  }
   const REACTS = [{k:'heart',e:'❤️'},{k:'pray',e:'🙏'},{k:'praise',e:'🙌'},{k:'smile',e:'😊'}];
-  const QUICK = ['🙏','❤️','🙌','😊','✨','🕊️'];
-  let stops = [];
+  const QUICK = ['🙏','❤️','🙌','😊','✨','🕊️','📖','✝️'];
+  let stops = [], replyTo = null, sending = false, unsubMsgs = null, firstPaint = true;
+
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+  function msOf(ts){ return ts && ts.toMillis ? ts.toMillis() : (typeof ts === 'number' ? ts : Date.now()); }
+  function clock(ms){ return new Date(ms).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }); }
+  function dayLabel(ms){
+    const d = new Date(ms), t = new Date(), y = new Date(); y.setDate(t.getDate() - 1);
+    if(d.toDateString() === t.toDateString()) return 'Today';
+    if(d.toDateString() === y.toDateString()) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday:'long', month:'long', day:'numeric' });
+  }
+  function initial(n){ return (String(n || '?').trim()[0] || '?').toUpperCase(); }
+  function toast(t){ const x = $('toast'); x.textContent = t; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { x.hidden = true; }, 3400); }
+
+  /* ---------- rooms (a side column on computers, a drawer on phones) ---------- */
+  function openDrawer(){ $('drawer').classList.add('open'); $('scrim').hidden = false; }
+  function closeDrawer(){ $('drawer').classList.remove('open'); $('scrim').hidden = true; }
+  function renderRooms(){
+    const list = $('roomList'); list.textContent = '';
+    ROOMS.forEach(r => {
+      const b = el('button', 'room' + (r.id === room ? ' on' : '')); b.type = 'button';
+      b.appendChild(el('span', 'ri', r.icon));
+      const t = el('span', 'rt'); t.appendChild(el('strong', null, r.name)); t.appendChild(el('small', null, r.blurb)); b.appendChild(t);
+      b.addEventListener('click', () => { room = r.id; closeDrawer(); renderRooms(); openRoom(); });
+      list.appendChild(b);
+    });
+  }
+  $('menuBtn').addEventListener('click', openDrawer);
+  $('scrim').addEventListener('click', closeDrawer);
+  $('drawerOut').addEventListener('click', () => $('signOutBtn').click());
+
+  function openRoom(){
+    const r = ROOMS.find(x => x.id === room);
+    $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
+    $('msgText').placeholder = r.prompt; $('msgText').value = ''; grow();
+    setReply(null); $('tray').hidden = true;
+    if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
+    stops.forEach(f => f()); stops = [];
+    $('stream').textContent = ''; firstPaint = true;
+    unsubMsgs = store.watchMessages(room, renderStream);
+  }
+
+  /* ---------- the conversation ---------- */
+  function renderStream(rows){
+    const box = $('stream');
+    const nearBottom = firstPaint || (box.scrollHeight - box.scrollTop - box.clientHeight < 140), keep = box.scrollTop;
+    stops.forEach(f => f()); stops = []; box.textContent = '';
+    if(!rows.length){
+      const e = el('div', 'empty'); e.appendChild(el('div', 'big', ROOMS.find(x => x.id === room).icon));
+      e.appendChild(el('p', null, 'No messages yet.')); e.appendChild(el('p', 'sm', 'Be the first to say something.')); box.appendChild(e); firstPaint = false; return;
+    }
+    let prev = null, lastDay = '';
+    rows.forEach(m => {
+      const ms = msOf(m.createdAt), day = new Date(ms).toDateString();
+      if(day !== lastDay){ const d = el('div', 'day'); d.appendChild(el('span', null, dayLabel(ms))); box.appendChild(d); lastDay = day; prev = null; }
+      const grouped = !!(prev && prev.authorUid === m.authorUid && (ms - msOf(prev.createdAt)) < 5 * 60e3 && !m.replyTo);
+      box.appendChild(msgEl(m, ms, grouped)); prev = m;
+    });
+    if(nearBottom) box.scrollTop = box.scrollHeight; else box.scrollTop = keep;
+    firstPaint = false;
+  }
+
   function reactionBar(path, bag){
-    const wrap = el('div','reacts'), chips = el('span'), add = el('button','linkbtn','♡ React'), picker = el('span','picker');
-    add.type = 'button'; picker.hidden = true; wrap.appendChild(chips); wrap.appendChild(add); wrap.appendChild(picker);
+    const wrap = el('div', 'reacts'), chips = el('span'), add = el('button', 'chip-r', '☺'), picker = el('span', 'picker');
+    add.type = 'button'; add.setAttribute('aria-label', 'React'); picker.hidden = true; wrap.appendChild(chips); wrap.appendChild(add); wrap.appendChild(picker);
     let mine = null, counts = {};
-    function draw(){ chips.textContent = ''; REACTS.forEach(r => { if(counts[r.k]){ const b = el('button','chip-r' + (mine === r.k ? ' mine' : ''), r.e + ' ' + counts[r.k]); b.type = 'button'; b.addEventListener('click', () => pick(r)); chips.appendChild(b); } }); }
+    function draw(){ chips.textContent = ''; REACTS.forEach(r => { if(counts[r.k]){ const b = el('button', 'chip-r' + (mine === r.k ? ' mine' : ''), r.e + ' ' + counts[r.k]); b.type = 'button'; b.addEventListener('click', () => pick(r)); chips.appendChild(b); } }); }
     async function pick(r){
       picker.hidden = true;
-      try { await store.setReaction(path, mine === r.k ? null : r.k); if(mine !== r.k){ const s = el('span','pop',r.e); wrap.appendChild(s); setTimeout(() => s.remove(), 900); } }
-      catch(_){ alert('Could not save your reaction. Please try again.'); }
+      try { await store.setReaction(path, mine === r.k ? null : r.k); if(mine !== r.k){ const s = el('span', 'pop', r.e); wrap.appendChild(s); setTimeout(() => s.remove(), 900); } }
+      catch(_){ toast('Could not save your reaction.'); }
     }
-    REACTS.forEach(r => { const b = el('button',null,r.e); b.type = 'button'; b.setAttribute('aria-label','React ' + r.k); b.addEventListener('click', () => pick(r)); picker.appendChild(b); });
+    REACTS.forEach(r => { const b = el('button', null, r.e); b.type = 'button'; b.setAttribute('aria-label', 'React ' + r.k); b.addEventListener('click', () => pick(r)); picker.appendChild(b); });
     add.addEventListener('click', () => { picker.hidden = !picker.hidden; });
     bag.push(store.watchReactions(path, (rows) => { counts = {}; mine = null; rows.forEach(x => { counts[x.kind] = (counts[x.kind] || 0) + 1; if(x.uid === me.uid) mine = x.kind; }); draw(); }));
     return wrap;
   }
-  function quickRow(){
-    const row = el('div','quick');
-    QUICK.forEach(e => { const b = el('button',null,e); b.type = 'button'; b.setAttribute('aria-label','Add ' + e);
-      b.addEventListener('click', () => { const t = $('postBody'); const a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd;
-        t.value = t.value.slice(0, a) + e + t.value.slice(z); t.focus(); const c = a + e.length; t.setSelectionRange(c, c); $('postCount').textContent = t.value.length + ' / 2000'; });
-      row.appendChild(b); });
+
+  function msgEl(m, ms, grouped){
+    const own = m.authorUid === me.uid;
+    const row = el('div', 'm' + (own ? ' own' : '') + (grouped ? ' grp' : '')); row.id = 'm-' + m.id;
+    if(!own) row.appendChild(el('div', 'av', grouped ? '' : initial(m.authorName)));
+    const col = el('div', 'col'); row.appendChild(col);
+    if(!own && !grouped){
+      const who = el('div', 'who'); who.appendChild(el('b', null, m.authorName || 'Investigator'));
+      if(m.authorTitle) who.appendChild(el('span', 'badge', m.authorTitle));
+      col.appendChild(who);
+    }
+    const bub = el('div', 'bub'); col.appendChild(bub);
+    if(m.replyTo){
+      const q = el('div', 'quote'); q.appendChild(el('b', null, m.replyTo.name || 'Investigator')); q.appendChild(el('span', null, m.replyTo.snippet || ''));
+      q.addEventListener('click', () => { const t = document.getElementById('m-' + m.replyTo.id); if(t){ t.scrollIntoView({ block:'center', behavior:'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1400); } });
+      bub.appendChild(q);
+    }
+    if(m.body) bub.appendChild(el('div', 'txt', m.body));
+    bub.appendChild(el('span', 'tm', clock(ms)));
+    col.appendChild(reactionBar(['community_rooms', room, 'messages', m.id], stops));
+    const acts = el('div', 'acts');
+    const rp = el('button', 'linkbtn', 'Reply'); rp.type = 'button';
+    rp.addEventListener('click', () => setReply({ id:m.id, name:m.authorName || 'Investigator', snippet:(m.body || '').slice(0, 100) }));
+    acts.appendChild(rp);
+    if(!own){
+      const rt = el('button', 'linkbtn', 'Report'); rt.type = 'button';
+      rt.addEventListener('click', async () => { try { await store.report(room, m.id); rt.textContent = 'Reported'; rt.disabled = true; toast('Thanks. A moderator will take a look.'); } catch(e){ toast('Could not send the report.'); } });
+      acts.appendChild(rt);
+    }
+    if(own || me.mod){
+      const dl = el('button', 'linkbtn', 'Delete'); dl.type = 'button';
+      dl.addEventListener('click', async () => { if(confirm('Delete this message?')){ try { await store.deleteMessage(room, m.id); } catch(e){ toast('Could not delete. Please try again.'); } } });
+      acts.appendChild(dl);
+    }
+    col.appendChild(acts);
     return row;
   }
-  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
-  function metaLine(item){
-    const m = el('div','meta');
-    m.appendChild(el('b',null,item.authorName || 'Investigator'));
-    if(item.authorTitle) m.appendChild(el('span','badge',item.authorTitle));
-    m.appendChild(el('span',null,ago(item.createdAt)));
-    return m;
-  }
 
-  /* ---------- rooms + posts ---------- */
-  function renderRooms(){
-    const list = $('roomList'); list.textContent = '';
-    ROOMS.forEach(r => {
-      const b = el('button','room-btn' + (r.id === room ? ' on' : '')); b.type = 'button';
-      b.appendChild(el('span','ico',r.icon)); b.appendChild(el('strong',null,r.name)); b.appendChild(el('span','sub',r.blurb));
-      b.addEventListener('click', () => { room = r.id; renderRooms(); openRoom(); });
-      list.appendChild(b);
-    });
+  /* ---------- writing a message ---------- */
+  function setReply(r){
+    replyTo = r; const b = $('replyBar'); b.textContent = '';
+    if(!r){ b.hidden = true; return; }
+    b.hidden = false; b.appendChild(el('span', null, 'Replying to ')); b.appendChild(el('b', null, r.name)); b.appendChild(el('em', null, ' ' + r.snippet));
+    const x = el('button', null, '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Cancel reply'); x.addEventListener('click', () => setReply(null)); b.appendChild(x);
+    $('msgText').focus();
   }
-  let unsub = null;
-  function openRoom(){
-    const r = ROOMS.find(x => x.id === room);
-    $('roomTitle').textContent = r.name; $('roomBlurb').textContent = r.long;
-    $('postBody').placeholder = r.prompt; $('postBody').value = ''; $('postCount').textContent = '0 / 2000'; $('postMsg').textContent = '';
-    if(unsub){ unsub(); unsub = null; }
-    $('postList').textContent = '';
-    unsub = store.watchPosts(room, renderPosts);
+  QUICK.forEach(e => { const b = el('button', null, e); b.type = 'button'; b.setAttribute('aria-label', 'Add ' + e);
+    b.addEventListener('click', () => { const t = $('msgText'), a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd;
+      t.value = t.value.slice(0, a) + e + t.value.slice(z); t.focus(); const c = a + e.length; t.setSelectionRange(c, c); grow(); });
+    $('tray').appendChild(b); });
+  $('emojiBtn').addEventListener('click', () => { $('tray').hidden = !$('tray').hidden; });
+  function grow(){ const t = $('msgText'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
+  $('msgText').addEventListener('input', grow);
+  $('msgText').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches){ e.preventDefault(); send(); } });
+  $('composer').addEventListener('submit', e => { e.preventDefault(); send(); });
+  async function send(){
+    if(sending) return;
+    const text = $('msgText').value.trim(); if(!text) return;
+    sending = true; $('sendBtn').disabled = true;
+    try {
+      await store.addMessage(room, { body:text, replyTo });
+      $('msgText').value = ''; grow(); setReply(null); $('tray').hidden = true;
+      setTimeout(() => { const b = $('stream'); b.scrollTop = b.scrollHeight; }, 60);
+    } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
+    sending = false; $('sendBtn').disabled = false;
   }
-  function renderPosts(posts){
-    stops.forEach(f => f()); stops = [];
-    const box = $('postList'); box.textContent = '';
-    if(!posts.length){ box.appendChild(el('p','empty','No posts yet. Be the first to speak.')); return; }
-    posts.forEach(p => box.appendChild(postCard(p)));
-  }
-  function postCard(p){
-    const card = el('article','post'); card.appendChild(metaLine(p));
-    card.appendChild(el('p','body',p.body));
-    card.appendChild(reactionBar(['community_posts', p.id], stops));
-    const acts = el('div','actions');
-    const rep = el('button','linkbtn','Replies'); rep.type = 'button'; acts.appendChild(rep);
-    const rpt = el('button','linkbtn','Report'); rpt.type = 'button'; acts.appendChild(rpt);
-    if(p.authorUid === me.uid || me.mod){ const del = el('button','linkbtn','Delete'); del.type = 'button'; acts.appendChild(del);
-      del.addEventListener('click', async () => { if(confirm('Delete this post?')) { try { await store.deletePost(p.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); }
-    card.appendChild(acts);
-    rpt.addEventListener('click', async () => { try { await store.report(p.id, null, room); rpt.textContent = 'Reported'; rpt.disabled = true; } catch(e){ alert('Could not send the report. Please try again.'); } });
-    let box = null, stop = null, rstops = [];
-    rep.addEventListener('click', () => {
-      if(box){ if(stop) stop(); rstops.forEach(f => f()); rstops = []; box.remove(); box = null; stop = null; rep.textContent = 'Replies'; return; }
-      rep.textContent = 'Hide replies'; box = el('div','replies'); card.appendChild(box);
-      const list = el('div'); box.appendChild(list);
-      let target = null;
-      const chip = el('div','chip'); chip.hidden = true; box.appendChild(chip);
-      const form = el('form','reply-form'); const inp = el('input'); inp.type = 'text'; inp.maxLength = 1000; inp.placeholder = 'Write a reply'; inp.setAttribute('aria-label','Write a reply');
-      const send = el('button','btn small','Reply'); send.type = 'submit'; form.appendChild(inp); form.appendChild(send); box.appendChild(form);
-      function setTarget(t){
-        target = t; chip.textContent = '';
-        if(!t){ chip.hidden = true; inp.placeholder = 'Write a reply'; return; }
-        chip.appendChild(el('span',null,'Replying to ' + t.name));
-        const x = el('button','linkbtn','Cancel'); x.type = 'button'; x.addEventListener('click', () => setTarget(null)); chip.appendChild(x);
-        chip.hidden = false; inp.placeholder = 'Reply to ' + t.name; inp.focus();
-      }
-      form.addEventListener('submit', async (e) => { e.preventDefault(); const t = inp.value.trim(); if(!t) return; send.disabled = true;
-        try { await store.addReply(p.id, t, target); inp.value = ''; setTarget(null); } catch(err){ alert('Could not post your reply. Please try again.'); } send.disabled = false; });
-      stop = store.watchReplies(p.id, (rs) => {
-        rstops.forEach(f => f()); rstops = [];
-        list.textContent = '';
-        rs.forEach(r => { const d = el('div','reply'); d.appendChild(metaLine(r));
-          if(r.replyToName) d.appendChild(el('span','replyto','↪ replying to ' + r.replyToName));
-          d.appendChild(el('p','body',r.body));
-          d.appendChild(reactionBar(['community_posts', p.id, 'replies', r.id], rstops));
-          const ra = el('div','actions');
-          const rb = el('button','linkbtn','Reply'); rb.type = 'button'; rb.addEventListener('click', () => setTarget({ name:r.authorName || 'Investigator', id:r.id })); ra.appendChild(rb);
-          if(r.authorUid === me.uid || me.mod){ const b = el('button','linkbtn','Delete'); b.type = 'button';
-            b.addEventListener('click', async () => { if(confirm('Delete this reply?')) { try { await store.deleteReply(p.id, r.id); } catch(e){ alert('Could not delete. Please try again.'); } } }); ra.appendChild(b); }
-          d.appendChild(ra); list.appendChild(d); });
-      });
-    });
-    return card;
-  }
-  $('postBody').addEventListener('input', () => { $('postCount').textContent = $('postBody').value.length + ' / 2000'; });
-  $('postBtn').addEventListener('click', async () => {
-    const t = $('postBody').value.trim(); const msg = $('postMsg'); msg.className = 'msg'; msg.textContent = '';
-    if(!t){ msg.textContent = 'Write something first.'; return; }
-    $('postBtn').disabled = true;
-    try { await store.addPost(room, t); $('postBody').value = ''; $('postCount').textContent = '0 / 2000'; }
-    catch(e){ msg.className = 'msg err'; msg.textContent = 'Could not post. Please try again.'; }
-    $('postBtn').disabled = false;
-  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); } });
 
-  function startApp(){ const q = $('quickRow'); if(q && !q.firstChild) q.appendChild(quickRow()); show('vApp'); $('signOutBtn').hidden = false; renderRooms(); openRoom(); }
+  function startApp(){ show('vApp'); renderRooms(); openRoom(); }
 
-  /* ---------- preview (sample posts, no sign-in, nothing saved) ---------- */
+  /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
     $('demoBar').hidden = false;
-    me = { uid:'me', name:'You', mod:true, title:'Chief Investigator' };
+    me = { uid:'me', name:'You', mod:true, title:'Moderator' };
     const now = Date.now();
-    const sample = {
-      'roll-call':[{id:'a',authorName:'Fiona',authorTitle:'Chief Investigator',authorUid:'f',createdAt:now-3600e3,body:'Welcome, investigators! Tell us your first name and what brought you here.'},{id:'b',authorName:'Maria',authorUid:'m',createdAt:now-1800e3,body:'Hi, I’m Maria. A friend sent me the link and I couldn’t resist a mystery.'}],
-      'deliberation':[{id:'c',authorName:'Kerry-Ann',authorTitle:'Deputy Investigator',authorUid:'k',createdAt:now-7200e3,body:'Case 001 is open. What stood out to you in the interview notes?'}],
-      'bench':[], 'verdict':[], 'prayer':[{id:'d',authorName:'Dana',authorUid:'d',createdAt:now-86400e3,body:'Please pray for my mom this week. Thank you.'}]
+    const data = {
+      'roll-call':[
+        { id:'a', authorUid:'f', authorName:'Fiona', authorTitle:'Moderator', createdAt:now-7200e3, body:'Welcome, investigators! Tell us your first name and what brought you here. 🔍' },
+        { id:'b', authorUid:'m', authorName:'Maria', createdAt:now-3600e3, body:'Hi, I’m Maria. A friend sent me the link and I couldn’t resist a mystery.' },
+        { id:'c', authorUid:'m', authorName:'Maria', createdAt:now-3560e3, body:'Here is the verse I started with this morning: Psalm 23.' },
+        { id:'d', authorUid:'me', authorName:'You', createdAt:now-1800e3, body:'Love that. Welcome, Maria!', replyTo:{ id:'b', name:'Maria', snippet:'Hi, I’m Maria. A friend sent me the link and I couldn’t resist a mystery.' } },
+        { id:'e', authorUid:'d', authorName:'Dana', createdAt:now-600e3, body:'Hi everyone! Dana from Ohio. So excited for Case 001 🙌' }
+      ], 'deliberation':[ { id:'g', authorUid:'k', authorName:'Kerry-Ann', authorTitle:'Moderator', createdAt:now-5400e3, body:'Case 001 is open. What stood out to you in the interview notes?' } ],
+      'bench':[], 'verdict':[], 'prayer':[ { id:'h', authorUid:'d', authorName:'Dana', createdAt:now-86400e3, body:'Please pray for my mom this week. Thank you.' } ]
     };
+    const watchers = {}, reacts = {}, rl = {};
+    function push(r){ (watchers[r] || []).forEach(f => f((data[r] || []).slice())); }
     store = {
-      watchPosts(r, cb){ cb(sample[r] || []); return () => {}; },
-      watchReplies(id, cb){ cb([{id:'r1',authorName:'Maria',authorUid:'m',createdAt:now-600e3,body:'Praying with you.'},{id:'r2',authorName:'Dana',authorUid:'d',createdAt:now-300e3,replyToName:'Maria',body:'Thank you, Maria. It means a lot.'}]); return () => {}; },
-      async addPost(r, body){ sample[r] = [{id:String(Date.now()),authorName:me.name,authorTitle:me.title,authorUid:me.uid,createdAt:Date.now(),body}].concat(sample[r]||[]); renderPosts(sample[r]); },
-      reacts:{}, rl:{},
-      watchReactions(path, cb){ const k = path.join('/'); (this.rl[k] = this.rl[k] || []).push(cb); cb(this.reacts[k] || []); return () => { this.rl[k] = (this.rl[k] || []).filter(f => f !== cb); }; },
-      async setReaction(path, kind){ const k = path.join('/'); const rows = (this.reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); this.reacts[k] = rows; (this.rl[k] || []).forEach(f => f(rows)); },
-      async addReply(){}, async deletePost(id){ sample[room] = sample[room].filter(p => p.id !== id); renderPosts(sample[room]); }, async deleteReply(){}, async report(){}
+      watchMessages(r, cb){ (watchers[r] = watchers[r] || []).push(cb); cb((data[r] || []).slice()); return () => { watchers[r] = (watchers[r] || []).filter(f => f !== cb); }; },
+      async addMessage(r, m){ const d = { id:String(Date.now()), authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:Date.now(), body:m.body || '' }; if(m.replyTo) d.replyTo = m.replyTo; (data[r] = data[r] || []).push(d); push(r); },
+      async deleteMessage(r, id){ data[r] = (data[r] || []).filter(x => x.id !== id); push(r); },
+      watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
+      async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
+      async report(){}
     };
+    reacts['community_rooms/roll-call/messages/b'] = [{ uid:'d', kind:'heart' }, { uid:'f', kind:'pray' }];
     startApp();
   } else {
     await startReal();
@@ -474,19 +554,17 @@
     function begin(user, info){
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
-        watchPosts(r, cb){
-          return F.onSnapshot(F.query(F.collection(db,'community_posts'), F.where('room','==',r), F.limit(60)),
-            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data())));
-              rows.sort((a,b) => ((b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : Date.now()) - (a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : Date.now()))); cb(rows); },
+        watchMessages(r, cb){
+          return F.onSnapshot(F.query(F.collection(db, 'community_rooms', r, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(80)),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); rows.reverse(); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
-        watchReplies(id, cb){
-          return F.onSnapshot(F.query(F.collection(db,'community_posts',id,'replies'), F.orderBy('createdAt','asc'), F.limit(200)),
-            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data()))); cb(rows); },
-            (err) => { console.error(err); cb([]); });
+        async addMessage(r, m){
+          const d = { body:m.body || '', authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() };
+          if(m.replyTo) d.replyTo = { id:String(m.replyTo.id), name:String(m.replyTo.name || '').slice(0, 60), snippet:String(m.replyTo.snippet || '').slice(0, 140) };
+          await F.addDoc(F.collection(db, 'community_rooms', r, 'messages'), d);
         },
-        addPost(r, body){ return F.addDoc(F.collection(db,'community_posts'), { room:r, body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }); },
-        addReply(id, body, to){ const d = { body, authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() }; if(to){ d.replyToName = String(to.name).slice(0,60); d.replyToId = to.id; } return F.addDoc(F.collection(db,'community_posts',id,'replies'), d); },
+        async deleteMessage(r, id){ await F.deleteDoc(F.doc(db, 'community_rooms', r, 'messages', id)); },
         watchReactions(path, cb){
           return F.onSnapshot(F.collection(db, ...path, 'reactions'),
             (snap) => { const rows = []; snap.forEach(d => rows.push(d.data())); cb(rows); },
@@ -496,9 +574,7 @@
           const ref = F.doc(db, ...path, 'reactions', me.uid);
           return kind ? F.setDoc(ref, { uid:me.uid, kind, createdAt:F.serverTimestamp() }) : F.deleteDoc(ref);
         },
-        deletePost(id){ return F.deleteDoc(F.doc(db,'community_posts',id)); },
-        deleteReply(id, rid){ return F.deleteDoc(F.doc(db,'community_posts',id,'replies',rid)); },
-        report(id, rid, r){ return F.addDoc(F.collection(db,'community_reports'), { postId:id, room:r, reporterUid:me.uid, createdAt:F.serverTimestamp() }); }
+        report(r, id){ return F.addDoc(F.collection(db, 'community_reports'), { room:r, messageId:id, reporterUid:me.uid, createdAt:F.serverTimestamp() }); }
       };
       startApp();
     }
