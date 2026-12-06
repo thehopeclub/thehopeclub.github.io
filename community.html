@@ -99,7 +99,8 @@
   .col{max-width:min(80%,540px);display:flex;flex-direction:column;min-width:0}
   .m.own .col{align-items:flex-end}
   .who{display:flex;align-items:center;gap:.4rem;font-size:.72rem;margin:0 0 .15rem .3rem}
-  .who b{font-weight:400;letter-spacing:.04em}
+  .who b{font-weight:700;letter-spacing:.03em}
+  .m.own .who{justify-content:flex-end;margin:0 .3rem .15rem 0}
   .badge{border:1px solid var(--ink);color:var(--ink);padding:.02em .5em;font-size:.56rem;letter-spacing:.16em;text-transform:uppercase}
   .bub{position:relative;background:#fff;border:1px solid var(--line-soft);border-radius:16px 16px 16px 4px;padding:.5rem .75rem .3rem;box-shadow:0 1px 0 rgba(0,0,0,.04);min-width:0;max-width:100%}
   .m.own .bub{background:var(--ink);color:#fff;border-color:var(--ink);border-radius:16px 16px 4px 16px}
@@ -257,7 +258,8 @@
     <h1>We couldn't find your membership</h1>
     <p>We looked for an active membership under <b id="deniedEmail"></b>. If you joined with a different email, sign out and try that one.</p>
     <p class="fine">Still stuck? Write to <a href="mailto:thehopeclubmail@gmail.com?subject=Community%20access">thehopeclubmail@gmail.com</a>.</p>
-    <form><button class="btn ghost" type="button" id="deniedOut">Sign out</button></form>
+    <p class="msg" id="deniedWhy" style="min-height:0;margin-top:.6rem"></p>
+    <form><button class="btn" type="button" id="verifyBtn" hidden>Send me a verification email</button><button class="btn ghost" type="button" id="deniedOut">Sign out</button></form>
   </div>
 </main>
 
@@ -460,13 +462,16 @@
     return wrap;
   }
 
+  // each person's name (and picture circle) has its own color, always the same one for the same person
+  const NAME_HUES = [350, 18, 34, 96, 150, 174, 200, 222, 256, 282, 312, 332];
+  function colorFor(uid){ let h = 0; String(uid || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return 'hsl(' + NAME_HUES[h % NAME_HUES.length] + ' 58% 36%)'; }
   function msgEl(m, ms, grouped){
     const own = m.authorUid === me.uid;
     const row = el('div', 'm' + (own ? ' own' : '') + (grouped ? ' grp' : '')); row.id = 'm-' + m.id;
-    if(!own) row.appendChild(el('div', 'av', grouped ? '' : initial(m.authorName)));
+    if(!own){ const av = el('div', 'av', grouped ? '' : initial(m.authorName)); if(!grouped) av.style.background = colorFor(m.authorUid); row.appendChild(av); }
     const col = el('div', 'col'); row.appendChild(col);
-    if(!own && !grouped){
-      const who = el('div', 'who'); who.appendChild(el('b', null, m.authorName || 'Investigator'));
+    if(!grouped){
+      const who = el('div', 'who'); const nm = el('b', null, m.authorName || 'Investigator'); nm.style.color = colorFor(m.authorUid); who.appendChild(nm);
       if(m.authorTitle) who.appendChild(el('span', 'badge', m.authorTitle));
       const tr = tierFor(pointsOf(m.authorUid)); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name));
       col.appendChild(who);
@@ -613,6 +618,10 @@
     });
     const out = () => A.signOut(auth).then(() => { me = { uid:'', name:'', mod:false, title:'' }; $('signOutBtn').hidden = true; show('vSignIn'); });
     $('signOutBtn').addEventListener('click', out); $('deniedOut').addEventListener('click', out);
+    $('verifyBtn').addEventListener('click', async () => {
+      try { await A.sendEmailVerification(auth.currentUser); $('deniedWhy').textContent = 'Sent. Open your email, click the link, then come back here and sign in again.'; }
+      catch(e){ console.error(e); $('deniedWhy').textContent = 'Could not send it just now. Try again in a minute, or tap "Forgot your password?" on the sign-in page.'; }
+    });
 
     if(A.isSignInWithEmailLink(auth, location.href)){
       let email = ''; try { email = localStorage.getItem(KEY) || ''; } catch(_) {}
@@ -627,7 +636,15 @@
       try { res = await fetch('/api/claim-member', { method:'POST', headers:{ Authorization:'Bearer ' + await user.getIdToken() } }); }
       catch(e){ show('vSoon'); return; }
       if(res.status === 503){ show('vSoon'); return; }
-      if(res.status === 403){ $('deniedEmail').textContent = user.email || 'that email'; $('signOutBtn').hidden = false; show('vDenied'); return; }
+      if(res.status === 403){
+        let why = ''; try { why = (await res.json()).error || ''; } catch(_) {}
+        const unverified = why === 'unverified-email';
+        $('deniedEmail').textContent = user.email || 'that email'; $('signOutBtn').hidden = false;
+        $('deniedWhy').textContent = unverified
+          ? 'This email has not been verified yet. Tap the button below, open the email we send, click its link, then sign in again. (Tapping "Forgot your password?" on the sign-in page does the same job.)'
+          : 'That email is not on the member or moderator list. If you are the owner, sign in with the email that is set up as the moderator.';
+        $('verifyBtn').hidden = !unverified; show('vDenied'); return;
+      }
       if(!res.ok){ show('vSoon'); return; }
       const info = await res.json();
       await user.getIdToken(true);
