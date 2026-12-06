@@ -146,6 +146,33 @@
   .lightbox img{max-width:100%;max-height:100%;border-radius:6px}
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:95;background:var(--ink);color:#fff;font-size:.8rem;padding:.6rem 1rem;border-radius:999px;max-width:88vw;text-align:center}
 
+  /* ranks */
+  .rank{margin:.8rem 1rem 0;padding:.8rem;border:1px solid var(--line-soft);background:var(--paper-2);border-radius:10px}
+  .rk-top{display:flex;align-items:center;gap:.7rem}
+  .rk-ico{font-size:1.9rem}
+  .rk-top small{display:block;font-size:.58rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint)}
+  .rk-top strong{font-weight:400;font-size:.95rem;letter-spacing:.04em;text-transform:uppercase}
+  .rk-bar{height:6px;background:#E3E3E0;border-radius:99px;margin:.6rem 0 .3rem;overflow:hidden}
+  .rk-bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width .6s}
+  .rk-note{font-size:.7rem;color:var(--ink-soft);line-height:1.4}
+  .rk-ladder{margin-top:.6rem;display:grid;gap:.2rem}
+  .rk-step{display:flex;gap:.5rem;align-items:center;font-size:.7rem;opacity:.42}
+  .rk-step.got{opacity:1}
+  .rk-step.on b{font-weight:700}
+  .rk-step b{font-weight:400;flex:1;letter-spacing:.03em}
+  .rk-step em{font-style:normal;color:var(--ink-faint);font-size:.62rem}
+  .tier{font-size:.58rem;letter-spacing:.08em;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:.02em .5em;text-transform:uppercase;white-space:nowrap}
+  .stamp{display:inline-block;margin-top:.35rem;border:1.5px solid currentColor;padding:.05rem .5rem;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;transform:rotate(-2deg);opacity:.85}
+  .promo{position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.6);display:grid;place-items:center;overflow:hidden}
+  .promo-card{background:#fff;border-radius:16px;padding:1.6rem 1.8rem;text-align:center;max-width:min(340px,88vw);box-shadow:0 20px 60px rgba(0,0,0,.4);animation:pm .5s cubic-bezier(.2,1.4,.4,1)}
+  .promo-ico{font-size:3.4rem;line-height:1.1}
+  .promo-card h2{font-size:1.4rem;text-transform:uppercase;letter-spacing:.04em;margin:.2rem 0 .4rem}
+  .promo-card p{margin:0;font-size:.85rem;color:var(--ink-soft)}
+  .promo-card strong{display:block;font-weight:400;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;margin:.3rem 0 1rem}
+  @keyframes pm{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+  .conf{position:absolute;top:-40px;font-size:1.6rem;animation:fall 2.6s ease-in forwards;pointer-events:none}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+
   @media (max-width:880px){
     .drawer{position:fixed;inset:0 auto 0 0;z-index:60;transform:translateX(-104%);transition:transform .25s ease;width:min(300px,86vw);box-shadow:0 0 40px rgba(0,0,0,.25)}
     .drawer.open{transform:none}
@@ -247,6 +274,7 @@
 <div id="vApp" hidden>
   <aside class="drawer" id="drawer" aria-label="Rooms">
     <div class="dhead"><span class="dlogo" role="img" aria-label="The Mystery of Jesus Mail Club"></span><b>The Mystery of Jesus<br>Mail Club</b></div>
+    <div class="rank" id="rankCard"></div>
     <div class="rooms-h">Rooms</div>
     <div id="roomList"></div>
     <div class="rules">
@@ -281,6 +309,7 @@
     </form>
   </section>
 </div>
+<div class="promo" id="promo" hidden></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script type="module">
@@ -300,6 +329,52 @@
   const REACTS = [{k:'heart',e:'❤️'},{k:'pray',e:'🙏'},{k:'praise',e:'🙌'},{k:'smile',e:'😊'}];
   const QUICK = ['🙏','❤️','🙌','😊','✨','🕊️','📖','✝️'];
   let stops = [], replyTo = null, sending = false, unsubMsgs = null, firstPaint = true;
+
+  /* ---------- ranks: solve a case and move up ---------- */
+  const CASE = { id:'001', name:'Case 001' };          // change this each month when a new case opens
+  const TIERS = [
+    { n:0, name:'Recruit',             icon:'🔎' },
+    { n:1, name:'Investigator',        icon:'🕵️' },
+    { n:2, name:'Detective',           icon:'🗝️' },
+    { n:3, name:'Inspector',           icon:'🏅' },
+    { n:5, name:'Master Investigator', icon:'👑' }
+  ];
+  let members = new Map(), lastRows = [], myPrev = null, unsubMembers = null;
+  function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
+  function tierFor(count){ let t = TIERS[0]; TIERS.forEach(x => { if(count >= x.n) t = x; }); return t; }
+  function nextTier(count){ return TIERS.find(x => x.n > count) || null; }
+  function renderRank(){
+    const box = $('rankCard'); box.textContent = '';
+    const count = solvedOf(me.uid).length, t = tierFor(count), nx = nextTier(count);
+    const top = el('div', 'rk-top'); top.appendChild(el('span', 'rk-ico', t.icon));
+    const tx = el('div'); tx.appendChild(el('small', null, 'Your rank')); tx.appendChild(el('strong', null, t.name)); top.appendChild(tx); box.appendChild(top);
+    const bar = el('div', 'rk-bar'), fill = el('i'); fill.style.width = (nx ? Math.round(100 * (count - t.n) / (nx.n - t.n)) : 100) + '%'; bar.appendChild(fill); box.appendChild(bar);
+    box.appendChild(el('p', 'rk-note', count + (count === 1 ? ' case solved' : ' cases solved') + (nx ? ' · ' + (nx.n - count) + ' more to reach ' + nx.name : ' · the top rank')));
+    const lad = el('div', 'rk-ladder');
+    TIERS.forEach(x => { const r = el('div', 'rk-step' + (count >= x.n ? ' got' : '') + (x.n === t.n ? ' on' : '')); r.appendChild(el('span', null, x.icon)); r.appendChild(el('b', null, x.name)); r.appendChild(el('em', null, x.n === 0 ? 'start' : x.n + (x.n === 1 ? ' case' : ' cases'))); lad.appendChild(r); });
+    box.appendChild(lad);
+  }
+  function celebrate(before, after){
+    const p = $('promo'); p.textContent = '';
+    const t = tierFor(after), nx = nextTier(after), up = tierFor(before).n !== t.n, c = el('div', 'promo-card');
+    c.appendChild(el('div', 'promo-ico', t.icon)); c.appendChild(el('h2', null, up ? 'Promoted!' : 'Case solved!'));
+    c.appendChild(el('p', null, up ? 'You are now a' : 'You are a')); c.appendChild(el('strong', null, t.name));
+    if(nx) c.appendChild(el('p', null, (nx.n - after) + (nx.n - after === 1 ? ' more case' : ' more cases') + ' to reach ' + nx.name));
+    const ok = el('button', 'btn small', 'Keep investigating'); ok.type = 'button'; ok.style.marginTop = '1rem'; ok.addEventListener('click', () => { p.hidden = true; }); c.appendChild(ok); p.appendChild(c);
+    for(let i = 0; i < 24; i++){ const f = el('span', 'conf', ['🎉', '✨', '🔎', '🙌', '⭐'][i % 5]); f.style.left = (Math.random() * 100) + '%'; f.style.animationDelay = (Math.random() * .7) + 's'; p.appendChild(f); }
+    p.hidden = false;
+  }
+  function updateMembers(rows){
+    members = new Map(rows.map(r => [r.uid, r]));
+    const now = solvedOf(me.uid).length;
+    if(myPrev !== null && now > myPrev) celebrate(myPrev, now);
+    myPrev = now; renderRank();
+    if(lastRows.length) renderStream(lastRows);
+  }
+  async function markSolved(m, on){
+    try { await store.setSolved(m.authorUid, m.authorName || 'Investigator', CASE.id, on); toast(on ? (m.authorName || 'They') + ' solved ' + CASE.name + '! 🎉' : 'Undone.'); }
+    catch(e){ console.error(e); toast('Could not update. Please try again.'); }
+  }
 
   function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
   function msOf(ts){ return ts && ts.toMillis ? ts.toMillis() : (typeof ts === 'number' ? ts : Date.now()); }
@@ -343,6 +418,7 @@
 
   /* ---------- the conversation ---------- */
   function renderStream(rows){
+    lastRows = rows;
     const box = $('stream');
     const nearBottom = firstPaint || (box.scrollHeight - box.scrollTop - box.clientHeight < 140), keep = box.scrollTop;
     stops.forEach(f => f()); stops = []; box.textContent = '';
@@ -385,6 +461,7 @@
     if(!own && !grouped){
       const who = el('div', 'who'); who.appendChild(el('b', null, m.authorName || 'Investigator'));
       if(m.authorTitle) who.appendChild(el('span', 'badge', m.authorTitle));
+      const tr = tierFor(solvedOf(m.authorUid).length); who.appendChild(el('span', 'tier', tr.icon + ' ' + tr.name));
       col.appendChild(who);
     }
     const bub = el('div', 'bub'); col.appendChild(bub);
@@ -394,6 +471,7 @@
       bub.appendChild(q);
     }
     if(m.body) bub.appendChild(el('div', 'txt', m.body));
+    if(room === 'verdict' && solvedOf(m.authorUid).includes(CASE.id)) bub.appendChild(el('div', 'stamp', '✓ ' + CASE.name + ' solved'));
     bub.appendChild(el('span', 'tm', clock(ms)));
     col.appendChild(reactionBar(['community_rooms', room, 'messages', m.id], stops));
     const acts = el('div', 'acts');
@@ -404,6 +482,11 @@
       const rt = el('button', 'linkbtn', 'Report'); rt.type = 'button';
       rt.addEventListener('click', async () => { try { await store.report(room, m.id); rt.textContent = 'Reported'; rt.disabled = true; toast('Thanks. A moderator will take a look.'); } catch(e){ toast('Could not send the report.'); } });
       acts.appendChild(rt);
+    }
+    if(me.mod && !own && room === 'verdict'){
+      const done = solvedOf(m.authorUid).includes(CASE.id);
+      const sv = el('button', 'linkbtn', done ? 'Undo solved' : '✓ Mark solved'); sv.type = 'button';
+      sv.addEventListener('click', () => markSolved(m, !done)); acts.appendChild(sv);
     }
     if(own || me.mod){
       const dl = el('button', 'linkbtn', 'Delete'); dl.type = 'button';
@@ -444,7 +527,7 @@
   }
   document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); } });
 
-  function startApp(){ show('vApp'); renderRooms(); openRoom(); }
+  function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers); openRoom(); }
 
   /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
@@ -461,7 +544,7 @@
       ], 'deliberation':[ { id:'g', authorUid:'k', authorName:'Kerry-Ann', authorTitle:'Moderator', createdAt:now-5400e3, body:'Case 001 is open. What stood out to you in the interview notes?' } ],
       'bench':[], 'verdict':[], 'prayer':[ { id:'h', authorUid:'d', authorName:'Dana', createdAt:now-86400e3, body:'Please pray for my mom this week. Thank you.' } ]
     };
-    const watchers = {}, reacts = {}, rl = {};
+    const watchers = {}, reacts = {}, rl = {}; let memberRows = [{ uid:'f', name:'Fiona', solved:['001'] }, { uid:'m', name:'Maria', solved:['001'] }, { uid:'d', name:'Dana', solved:[] }, { uid:'me', name:'You', solved:[] }], memberCb = [];
     function push(r){ (watchers[r] || []).forEach(f => f((data[r] || []).slice())); }
     store = {
       watchMessages(r, cb){ (watchers[r] = watchers[r] || []).push(cb); cb((data[r] || []).slice()); return () => { watchers[r] = (watchers[r] || []).filter(f => f !== cb); }; },
@@ -469,7 +552,9 @@
       async deleteMessage(r, id){ data[r] = (data[r] || []).filter(x => x.id !== id); push(r); },
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
-      async report(){}
+      async report(){},
+      watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
+      async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
     };
     reacts['community_rooms/roll-call/messages/b'] = [{ uid:'d', kind:'heart' }, { uid:'f', kind:'pray' }];
     startApp();
@@ -565,6 +650,14 @@
           await F.addDoc(F.collection(db, 'community_rooms', r, 'messages'), d);
         },
         async deleteMessage(r, id){ await F.deleteDoc(F.doc(db, 'community_rooms', r, 'messages', id)); },
+        watchMembers(cb){
+          return F.onSnapshot(F.collection(db, 'community_members'),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ uid:d.id }, d.data()))); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        setSolved(uid, name, caseId, on){
+          return F.setDoc(F.doc(db, 'community_members', uid), { name:String(name).slice(0, 60), solved: on ? F.arrayUnion(caseId) : F.arrayRemove(caseId), updatedAt:F.serverTimestamp() }, { merge:true });
+        },
         watchReactions(path, cb){
           return F.onSnapshot(F.collection(db, ...path, 'reactions'),
             (snap) => { const rows = []; snap.forEach(d => rows.push(d.data())); cb(rows); },

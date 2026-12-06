@@ -41,6 +41,17 @@ service cloud.firestore {
       }
     }
 
+    // ranks: everyone can see them, only moderators can change them
+    match /community_members/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMod()
+        && request.resource.data.solved is list
+        && request.resource.data.solved.size() <= 200
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+      allow delete: if false;
+    }
+
     match /community_reports/{reportId} {
       allow create: if isMember() && request.resource.data.reporterUid == request.auth.uid;
       allow read, delete: if isMod();
