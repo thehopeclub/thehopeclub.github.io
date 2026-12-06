@@ -634,6 +634,15 @@
   #stage-host{display:block}
   /* straight edges on the dark section, no wavy torn paper */
   .torn-cream::before,.torn-ink::before,.torn-b-cream::after{display:none}
+  /* the menu button ("sandwich") beside Join; the four links live inside it */
+  .nav-links{display:none}
+  .nav-end{position:relative;display:flex;align-items:center;gap:.6rem}
+  .burger2{width:42px;height:38px;border:1px solid var(--ink);background:none;color:var(--ink);border-radius:1px;display:grid;place-content:center;gap:4px;cursor:pointer;padding:0}
+  .burger2 span{display:block;width:20px;height:2px;background:currentColor}
+  .menu2{position:absolute;right:0;top:calc(100% + 10px);min-width:200px;background:var(--paper);border:1px solid var(--line);box-shadow:0 16px 40px -16px rgba(0,0,0,.45);display:flex;flex-direction:column;padding:6px 0;z-index:60}
+  .menu2[hidden]{display:none}
+  .menu2 a{display:block;padding:.85rem 1.3rem;font-family:var(--font-type);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+  .menu2 a:hover{background:var(--paper-2)}
 </style>
 
 <div id="stage-host"></div>
@@ -802,16 +811,18 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
 .pin.dark .logoimg{filter:invert(1)}
 .tfade{background:linear-gradient(rgba(14,14,14,.9),rgba(14,14,14,0)) !important}
 @media (max-width:760px){.mark span.logoimg{display:block;height:44px}}
-/* phones: the menu links and "Join · $10" stay visible at the top (a second row for the links) */
+/* the menu button (the "sandwich") sits beside Join; the four links live inside it */
+.navr{position:relative;display:flex;align-items:center;gap:10px}
+.burger{width:44px;height:40px;border:1px solid currentColor;background:none;color:inherit;border-radius:2px;display:grid;place-content:center;gap:4px;cursor:pointer;padding:0}
+.burger span{display:block;width:20px;height:2px;background:currentColor}
+.menu{position:absolute;right:0;top:calc(100% + 10px);min-width:200px;background:#FBF9F3;border:1px solid rgba(20,20,20,.18);box-shadow:0 16px 40px -16px rgba(0,0,0,.45);display:flex;flex-direction:column;padding:6px 0;z-index:30}
+.menu[hidden]{display:none}
+.menu a{display:block;padding:13px 20px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;text-decoration:none;color:#141414}
+.menu a:hover{background:#F0ECE2}
 @media (max-width:760px){
-  nav.top{flex-wrap:wrap;row-gap:10px;padding:14px var(--gut) 0}
-  .mark{order:1}
-  .navcta{order:2;margin-left:auto}
-  nav.top::after{content:"";order:3;flex-basis:100%;height:0}
+  nav.top{padding:14px var(--gut)}
   .navcta .sm{display:none}
   .navcta .lg{display:inline}
-  .navr{display:contents}
-  .navr .mono{display:inline;order:4;font-size:10.5px;letter-spacing:.1em;opacity:.85}
 }
 </style><div class="root">
 <section id="stage" aria-label="Who is Jesus?">
@@ -821,11 +832,14 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
     <nav class="top">
       <a class="mark" href="#" aria-label="The Mystery of Jesus Mail Club"><span class="logoimg"></span></a>
       <div class="navr">
-        <a class="mono" href="#" data-modal="modal-story">About</a>
-        <a class="mono" href="#" data-modal="modal-faq">FAQ</a>
-        <a class="mono" href="#" data-modal="modal-shop">Archive</a>
-        <a class="mono" href="community.html">Community</a>
         <a class="navcta" href="#" data-case="1"><span class="lg">Join &middot; $10</span><span class="sm">Join</span></a>
+        <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+        <div class="menu" id="menu" hidden>
+          <a href="#" data-modal="modal-story">About</a>
+          <a href="#" data-modal="modal-faq">FAQ</a>
+          <a href="#" data-modal="modal-shop">Archive</a>
+          <a href="community.html">Community</a>
+        </div>
       </div>
     </nav>
 
@@ -880,13 +894,16 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
 <header>
   <nav class="nav wrap">
     <a class="wordmark" href="#top"><span class="wm-img" role="img" aria-label="The Mystery of Jesus Mail Club"></span></a>
-    <div class="nav-links">
-      <a href="#" data-modal="modal-story">About</a>
-      <a href="#" data-modal="modal-faq">FAQ</a>
-      <a href="#" data-modal="modal-shop">Archive</a>
-      <a href="community.html">Community</a>
+    <div class="nav-end">
+      <a class="btn small" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Join · $10</a>
+      <button class="burger2" id="burger2" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+      <div class="menu2" id="menu2" hidden>
+        <a href="#" data-modal="modal-story">About</a>
+        <a href="#" data-modal="modal-faq">FAQ</a>
+        <a href="#" data-modal="modal-shop">Archive</a>
+        <a href="community.html">Community</a>
+      </div>
     </div>
-    <a class="btn small" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Join · $10</a>
   </nav>
 </header>
 
@@ -1483,6 +1500,21 @@ window.addEventListener('load',boot);
   SR.querySelectorAll('[data-case]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();openModal('modal-case')})});
 })();
 
+</script>
+
+<script>
+(function(){
+  var SR = document.getElementById('stage-host').shadowRoot;
+  function wire(btn, menu){
+    function close(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); });
+    menu.addEventListener('click', function(e){ if(e.target.closest('a')) close(); });
+    document.addEventListener('click', function(e){ var p = e.composedPath(); if(p.indexOf(menu) < 0 && p.indexOf(btn) < 0) close(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+  }
+  wire(SR.getElementById('burger'), SR.getElementById('menu'));
+  wire(document.getElementById('burger2'), document.getElementById('menu2'));
+})();
 </script>
 
 <footer>
