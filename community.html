@@ -373,6 +373,13 @@
   function updateMembers(rows){
     members = new Map(rows.map(r => [r.uid, r]));
     const pts = pointsOf(me.uid), solved = solvedOf(me.uid).length;
+    if(!me.mod){
+      // remember the last rank this person saw on this device; if it has gone up while they were away, celebrate now
+      let seen = null; try { const v = localStorage.getItem('mjmcTier:' + me.uid); if(v !== null) seen = Number(v); } catch(_) {}
+      const nowTier = tierFor(pts).n;
+      if(myPrevPts === null && seen !== null && nowTier > seen) celebrate('rank', pts);
+      try { localStorage.setItem('mjmcTier:' + me.uid, String(nowTier)); } catch(_) {}
+    }
     if(myPrevPts !== null && !me.mod){
       if(tierFor(pts).n > tierFor(myPrevPts).n) celebrate('rank', pts);
       else if(solved > myPrevSolved) celebrate('case', pts);
