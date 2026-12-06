@@ -101,6 +101,8 @@
   .who{display:flex;align-items:center;gap:.4rem;font-size:.72rem;margin:0 0 .15rem .3rem}
   .who b{font-weight:700;letter-spacing:.03em}
   .m.own .who{align-self:stretch;justify-content:flex-start;margin:0 0 .15rem .3rem}
+  .sys{text-align:center;margin:1rem 0}
+  .sys span{display:inline-block;background:#fff;border:1px solid var(--line-soft);border-radius:999px;padding:.3rem .9rem;font-size:.74rem;letter-spacing:.04em;color:var(--ink-soft);max-width:92%}
   .badge{color:var(--ink-soft);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase}
   .bub{position:relative;background:#fff;border:1px solid var(--line-soft);border-radius:16px 16px 16px 4px;padding:.5rem .75rem .3rem;box-shadow:0 1px 0 rgba(0,0,0,.04);min-width:0;max-width:100%}
   .m.own .bub{background:var(--ink);color:#fff;border-color:var(--ink);border-radius:16px 16px 4px 16px}
@@ -343,7 +345,13 @@
     { n:110, name:'Inspector',           icon:'🏅' },
     { n:200, name:'Master Investigator', icon:'👑' }
   ];
-  let members = new Map(), lastRows = [], myPrevPts = null, myPrevSolved = null, unsubMembers = null;
+  let members = new Map(), lastRows = [], myPrevPts = null, myPrevSolved = null, unsubMembers = null, announces = [], unsubAnn = null;
+  // when someone ranks up, their own screen tells everyone (once per rank)
+  function announceRank(pts){ const t = tierFor(pts); if(t.n > 0 && store && store.announce) store.announce(t.n).catch(() => {}); }
+  function sysEl(a){
+    const t = TIERS.find(x => x.n === a.tier) || TIERS[0], d = el('div', 'sys');
+    d.appendChild(el('span', null, '🎉 ' + (a.name || 'A member') + ' is now ' + (/^[AEIOU]/i.test(t.name) ? 'an ' : 'a ') + t.icon + ' ' + t.name + '!')); return d;
+  }
   function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
   function pointsOf(uid){ const m = members.get(uid); return ((m && m.xp) || 0) + PTS.solved * solvedOf(uid).length; }
   function tierFor(pts){ let t = TIERS[0]; TIERS.forEach(x => { if(pts >= x.n) t = x; }); return t; }
@@ -377,11 +385,11 @@
       // remember the last rank this person saw on this device; if it has gone up while they were away, celebrate now
       let seen = null; try { const v = localStorage.getItem('mjmcTier:' + me.uid); if(v !== null) seen = Number(v); } catch(_) {}
       const nowTier = tierFor(pts).n;
-      if(myPrevPts === null && seen !== null && nowTier > seen) celebrate('rank', pts);
+      if(myPrevPts === null && seen !== null && nowTier > seen){ celebrate('rank', pts); announceRank(pts); }
       try { localStorage.setItem('mjmcTier:' + me.uid, String(nowTier)); } catch(_) {}
     }
     if(myPrevPts !== null && !me.mod){
-      if(tierFor(pts).n > tierFor(myPrevPts).n) celebrate('rank', pts);
+      if(tierFor(pts).n > tierFor(myPrevPts).n){ celebrate('rank', pts); announceRank(pts); }
       else if(solved > myPrevSolved) celebrate('case', pts);
     }
     myPrevPts = pts; myPrevSolved = solved; renderRank();
@@ -443,9 +451,12 @@
       e.appendChild(el('p', null, 'No messages yet.')); e.appendChild(el('p', 'sm', 'Be the first to say something.')); box.appendChild(e); firstPaint = false; return;
     }
     let prev = null, lastDay = '';
-    rows.forEach(m => {
+    const first = msOf(rows[0].createdAt);
+    const items = rows.concat(announces.filter(a => msOf(a.createdAt) >= first).map(a => Object.assign({}, a, { sys:true }))).sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
+    items.forEach(m => {
       const ms = msOf(m.createdAt), day = new Date(ms).toDateString();
       if(day !== lastDay){ const d = el('div', 'day'); d.appendChild(el('span', null, dayLabel(ms))); box.appendChild(d); lastDay = day; prev = null; }
+      if(m.sys){ box.appendChild(sysEl(m)); prev = null; return; }
       const grouped = !!(prev && prev.authorUid === m.authorUid && (ms - msOf(prev.createdAt)) < 5 * 60e3 && !m.replyTo);
       box.appendChild(msgEl(m, ms, grouped)); prev = m;
     });
@@ -547,7 +558,8 @@
   }
   document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); } });
 
-  function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers); openRoom(); }
+  function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
+    if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); }); openRoom(); }
 
   /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
@@ -573,6 +585,8 @@
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
       async report(){},
+      watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 2400e3 }]); return () => {}; },
+      async announce(){},
       async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
       async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
@@ -691,6 +705,14 @@
             if(count >= 15) return;
             tx.set(ref, { name:String(me.name).slice(0, 60), solved:Array.isArray(d.solved) ? d.solved : [], xp:(d.xp || 0) + 1, day:today, dayCount:count + 1, updatedAt:F.serverTimestamp() }, { merge:true });
           });
+        },
+        watchAnnouncements(cb){
+          return F.onSnapshot(F.query(F.collection(db, 'community_announcements'), F.orderBy('createdAt', 'desc'), F.limit(30)),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        announce(tier){
+          return F.setDoc(F.doc(db, 'community_announcements', me.uid + '_' + tier), { uid:me.uid, name:String(me.name).slice(0, 60), tier:tier, createdAt:F.serverTimestamp() });
         },
         watchMembers(cb){
           return F.onSnapshot(F.collection(db, 'community_members'),

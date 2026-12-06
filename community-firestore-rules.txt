@@ -69,6 +69,25 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // "Maria is now a Detective!" shown to everyone. Each person can announce each of their own ranks once,
+    // and only if their points (from messages and solved cases) really reach it.
+    function pointsOfMe() {
+      return get(/databases/$(database)/documents/community_members/$(request.auth.uid)).data.get('xp', 0)
+        + 25 * get(/databases/$(database)/documents/community_members/$(request.auth.uid)).data.get('solved', []).size();
+    }
+    match /community_announcements/{aid} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tier in [15, 50, 110, 200]
+        && aid == request.auth.uid + '_' + string(request.resource.data.tier)
+        && pointsOfMe() >= request.resource.data.tier
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isMod();
+    }
+
     match /community_reports/{reportId} {
       allow create: if isMember() && request.resource.data.reporterUid == request.auth.uid;
       allow read, delete: if isMod();
