@@ -802,6 +802,17 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
 .pin.dark .logoimg{filter:invert(1)}
 .tfade{background:linear-gradient(rgba(14,14,14,.9),rgba(14,14,14,0)) !important}
 @media (max-width:760px){.mark span.logoimg{display:block;height:44px}}
+/* phones: the menu links and "Join · $10" stay visible at the top (a second row for the links) */
+@media (max-width:760px){
+  nav.top{flex-wrap:wrap;row-gap:10px;padding:14px var(--gut) 0}
+  .mark{order:1}
+  .navcta{order:2;margin-left:auto}
+  nav.top::after{content:"";order:3;flex-basis:100%;height:0}
+  .navcta .sm{display:none}
+  .navcta .lg{display:inline}
+  .navr{display:contents}
+  .navr .mono{display:inline;order:4;font-size:10.5px;letter-spacing:.1em;opacity:.85}
+}
 </style><div class="root">
 <section id="stage" aria-label="Who is Jesus?">
   <div class="pin" id="pin">
@@ -1395,8 +1406,8 @@ function update(){
   if(!(D.r>.5)||!VW)measure();
   if(!(D.r>.5))D.r=6;
   var phone=VW<761;
-  var LR=phone?Math.min(VW*.43,VH*.24):Math.min(VH*.37,VW*.3);  // lens radius at rest
-  var LC={x:VW/2,y:phone?VH*.33:VH*.47};
+  var LR=phone?Math.min(VW*.4,VH*.22):Math.min(VH*.37,VW*.3);  // lens radius at rest
+  var LC={x:VW/2,y:phone?VH*.38:VH*.47};
   var COVER=Math.hypot(VW,VH)*.62;
   // hero copy steps aside first
   var hf=1-sm(p,.004,.04);fades.forEach(function(e){e.style.opacity=hf;e.style.pointerEvents=hf<.5?'none':''});
