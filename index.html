@@ -1625,11 +1625,12 @@ window.addEventListener('load',boot);
     });
   })();
 
-  // active case pop-up: opens once the zoom is over, and not again for 12 hours.
+  // active case pop-up: opens only after the animation has finished, never on arrival, and not again for 12 hours.
   // Add ?case=1 to the address to see it every time (for testing).
   (function(){
     var m = document.getElementById('modal-case'), host = document.getElementById('stage-host'), hdr = document.querySelector('header');
-    function over(){ return host.getBoundingClientRect().bottom < window.innerHeight * 0.5; }
+    // true once the whole animation has played and the last scene (the desk) is on screen
+    function over(){ return window.scrollY > 200 && host.getBoundingClientRect().bottom <= window.innerHeight + 4; }
     function head(){ hdr.classList.toggle('show', host.getBoundingClientRect().bottom <= 60); }
     window.addEventListener('scroll', head, {passive:true}); window.addEventListener('resize', head); head();
     if(!m) return;
@@ -1641,9 +1642,12 @@ window.addEventListener('load',boot);
     function tryShow(){
       if(!over()) return;
       window.removeEventListener('scroll', tryShow);
-      if(document.querySelector('.modal:not([hidden])')) return;
-      m.hidden = false; document.body.style.overflow = 'hidden';
-      try{ localStorage.setItem('caseSeenAt', String(Date.now())); }catch(e){}
+      // a short beat so they see the finished scene first, then the pop-up
+      setTimeout(function(){
+        if(document.querySelector('.modal:not([hidden])')) return;
+        m.hidden = false; document.body.style.overflow = 'hidden';
+        try{ localStorage.setItem('caseSeenAt', String(Date.now())); }catch(e){}
+      }, 700);
     }
     window.addEventListener('scroll', tryShow, {passive:true}); setTimeout(tryShow, 400);
   })();
