@@ -41,6 +41,17 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
+    // how many members the community has (everyone who has signed in and is a member or moderator)
+    if (body.action === 'count') {
+      let n = 0, next;
+      do {
+        const page = await admin.auth().listUsers(1000, next);
+        page.users.forEach((u) => { if (u.customClaims && u.customClaims.member === true) n++; });
+        next = page.pageToken;
+      } while (next);
+      return res.status(200).json({ count: n });
+    }
+
     // someone replied to a message or @-tagged a name: tell just those people
     if (body.action === 'notify') {
       const room = String(body.room || ''), id = String(body.id || '');

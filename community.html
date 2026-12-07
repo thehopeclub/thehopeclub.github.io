@@ -159,6 +159,7 @@
   .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:95;background:var(--ink);color:#fff;font-size:.8rem;padding:.6rem 1rem;border-radius:999px;max-width:88vw;text-align:center}
 
   /* ranks */
+  .mcount{padding:.55rem 1rem;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line-soft)}
   .rank{margin:.8rem 1rem 0;padding:.8rem;border:1px solid var(--line-soft);background:var(--paper-2);border-radius:10px}
   .rk-top{display:flex;align-items:center;gap:.7rem}
   .rk-ico{font-size:1.9rem}
@@ -288,6 +289,7 @@
 <div id="vApp" hidden>
   <aside class="drawer" id="drawer" aria-label="Rooms">
     <div class="dhead"><span class="dlogo" role="img" aria-label="The Mystery of Jesus Mail Club"></span><b>The Mystery of Jesus<br>Mail Club</b></div>
+    <div class="mcount" id="memberCount" hidden></div>
     <div class="rank" id="rankCard"></div>
     <div class="rooms-h">Rooms</div>
     <div id="roomList"></div>
@@ -379,6 +381,7 @@
     if(a.text){ d.appendChild(el('span', null, a.text)); return d; }
     d.appendChild(el('span', null, '🎉 ' + (a.name || 'A member') + ' is now ' + (/^[AEIOU]/i.test(t.name) ? 'an ' : 'a ') + t.icon + ' ' + t.name + '!')); return d;
   }
+  function setCount(n){ const b = $('memberCount'); b.textContent = '\uD83D\uDC65 ' + n + (n === 1 ? ' member' : ' members'); b.hidden = false; }
   function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
   // a solved mark on the current case stays private (and earns nothing yet) until a moderator rules and the room opens
   let caseOpen = false, openedAt = 0, lastMemberRows = [];
@@ -693,7 +696,7 @@
   if(PREVIEW){
     $('demoBar').hidden = false;
     const asMember = new URLSearchParams(location.search).get('as') === 'member';
-    me = { uid:'me', name:'You', mod:!asMember, title:asMember ? '' : 'Moderator' };
+    me = { uid:'me', name:'You', mod:!asMember, title:asMember ? '' : 'Moderator' }; setCount(12);
     const now = Date.now();
     const data = {
       'roll-call':[
@@ -854,6 +857,9 @@
     }
     function begin(user, info){
       setupNotify(user, info);
+      // how many people are in the community (counted on the server, so it stays accurate)
+      user.getIdToken().then(t => fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + t, 'Content-Type':'application/json' }, body:JSON.stringify({ action:'count' }) }))
+        .then(r => r.ok ? r.json() : null).then(j => { if(j && typeof j.count === 'number') setCount(j.count); }).catch(() => {});
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
         watchMessages(r, cb){
