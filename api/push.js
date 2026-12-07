@@ -41,6 +41,55 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
+    // someone replied to a message or @-tagged a name: tell just those people
+    if (body.action === 'notify') {
+      const room = String(body.room || ''), id = String(body.id || '');
+      if (!/^[A-Za-z0-9_-]{1,60}$/.test(room) || !/^[A-Za-z0-9_-]{1,60}$/.test(id)) return res.status(400).json({ error: 'bad-message' });
+      const msgs = db.collection('community_rooms').doc(room).collection('messages');
+      const mine = await msgs.doc(id).get();
+      if (!mine.exists) return res.status(404).json({ error: 'no-message' });
+      const m = mine.data();
+      const made = m.createdAt && m.createdAt.toMillis ? m.createdAt.toMillis() : 0;
+      if (m.authorUid !== who.uid || Date.now() - made > 3 * 60 * 1000) return res.status(403).json({ error: 'not-yours' });
+
+      const targets = new Set();
+      let replyingTo = '';
+      if (m.replyTo && m.replyTo.id) {
+        const orig = await msgs.doc(String(m.replyTo.id)).get();
+        if (orig.exists && orig.data().authorUid) { targets.add(orig.data().authorUid); replyingTo = orig.data().authorUid; }
+      }
+      const text = String(m.body || '');
+      if (text.indexOf('@') >= 0) {
+        const recent = await msgs.orderBy('createdAt', 'desc').limit(200).get();
+        const names = new Map();
+        recent.forEach((d) => { const x = d.data(); if (x.authorUid && x.authorName) names.set(x.authorUid, String(x.authorName).toLowerCase()); });
+        const low = text.toLowerCase();
+        names.forEach((name, uid) => { if (name && low.indexOf('@' + name) >= 0) targets.add(uid); });
+      }
+      targets.delete(who.uid);
+      if (!targets.size) return res.status(200).json({ ok: true, sent: 0 });
+
+      const from = String(m.authorName || 'Someone').slice(0, 40);
+      const snippet = text.length > 110 ? text.slice(0, 107) + '...' : text;
+      let sent = 0;
+      for (const uid of targets) {
+        const doc = await db.collection('push_tokens').doc(uid).get();
+        const tokens = doc.exists ? (doc.data().tokens || []) : [];
+        if (!tokens.length) continue;
+        const title = uid === replyingTo ? from + ' replied to you' : from + ' mentioned you';
+        const r = await admin.messaging().sendEachForMulticast({
+          tokens, data: { title, body: snippet, url: '/community.html' }, webpush: { headers: { Urgency: 'high', TTL: '86400' } },
+        });
+        sent += r.successCount;
+        await Promise.all(r.responses.map((x, j) => {
+          const code = x.error && x.error.code;
+          return (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token')
+            ? db.collection('push_tokens').doc(uid).set({ tokens: admin.firestore.FieldValue.arrayRemove(tokens[j]) }, { merge: true }) : null;
+        }));
+      }
+      return res.status(200).json({ ok: true, sent });
+    }
+
     if (body.action === 'send') {
       if (!who.mod) return res.status(403).json({ error: 'moderators-only' });
       const title = String(body.title || 'The Mystery of Jesus').slice(0, 80);

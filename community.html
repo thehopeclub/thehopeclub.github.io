@@ -147,6 +147,7 @@
   .photoprev{display:flex;align-items:center;gap:.6rem}
   .photoprev img{max-height:84px;max-width:55%;border-radius:8px;display:block}
   .tray{display:flex;gap:.3rem;flex-wrap:wrap}
+  #mentionBar button{font:inherit;font-size:.78rem;border:1px solid var(--line-soft);background:#fff;padding:.25rem .7rem;border-radius:999px;cursor:pointer}
   .tray button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.2rem;cursor:pointer;padding:.1rem .55rem}
   .composer{display:flex;align-items:flex-end;gap:.45rem;padding:.55rem .7rem max(.9rem,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:#fff}
   .composer textarea{flex:1;min-width:0;font-family:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:20px;padding:.6em .95em;max-height:140px;resize:none;overflow-y:auto}
@@ -323,6 +324,7 @@
     </div>
     <div class="stream" id="stream" role="log" aria-live="polite"></div>
     <div class="replybar" id="replyBar" hidden></div>
+    <div class="tray" id="mentionBar" hidden></div>
     <div class="tray" id="tray" hidden></div>
     <form class="composer" id="composer" autocomplete="off">
       <button class="iconbtn" id="emojiBtn" type="button" aria-label="Emoji">😊</button>
@@ -580,7 +582,20 @@
     $('tray').appendChild(b); });
   $('emojiBtn').addEventListener('click', () => { $('tray').hidden = !$('tray').hidden; });
   function grow(){ const t = $('msgText'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
-  $('msgText').addEventListener('input', grow);
+  // typing @ offers the names of people in this conversation; tapping one fills it in
+  function mentionNames(){ const seen = new Map(); (lastRows || []).forEach(m => { if(m.authorUid && m.authorUid !== me.uid && m.authorName) seen.set(m.authorUid, m.authorName); }); return Array.from(seen.values()); }
+  function showMentions(){
+    const t = $('msgText'), bar = $('mentionBar'), upto = t.value.slice(0, t.selectionStart == null ? t.value.length : t.selectionStart);
+    const m = /(?:^|\s)@([^@\n]{0,30})$/.exec(upto); bar.textContent = '';
+    if(!m){ bar.hidden = true; return; }
+    const q = m[1].toLowerCase(), names = mentionNames().filter(n => n.toLowerCase().startsWith(q)).slice(0, 6);
+    if(!names.length){ bar.hidden = true; return; }
+    names.forEach(n => { const b = el('button', null, '@' + n); b.type = 'button'; b.addEventListener('click', () => {
+      const at = upto.length - m[1].length - 1; t.value = t.value.slice(0, at) + '@' + n + ' ' + t.value.slice(upto.length); t.focus(); const c = at + n.length + 2; t.setSelectionRange(c, c); bar.hidden = true; grow(); });
+      bar.appendChild(b); });
+    bar.hidden = false;
+  }
+  $('msgText').addEventListener('input', () => { grow(); showMentions(); });
   $('msgText').addEventListener('keydown', e => { if(e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches){ e.preventDefault(); send(); } });
   $('composer').addEventListener('submit', e => { e.preventDefault(); send(); });
   async function send(){
@@ -588,7 +603,8 @@
     const text = $('msgText').value.trim(); if(!text) return;
     sending = true; $('sendBtn').disabled = true;
     try {
-      await store.addMessage(room, { body:text, replyTo });
+      const newId = await store.addMessage(room, { body:text, replyTo });
+      if(newId && store.notify && (replyTo || text.indexOf('@') >= 0)) store.notify(room, newId).catch(() => {});
       if(!me.mod) store.addPoint().catch(() => {});
       $('msgText').value = ''; grow(); setReply(null); $('tray').hidden = true;
       setTimeout(() => { const b = $('stream'); b.scrollTop = b.scrollHeight; }, 60);
@@ -772,7 +788,10 @@
         async addMessage(r, m){
           const d = { body:m.body || '', authorUid:me.uid, authorName:me.name, authorTitle:me.title, createdAt:F.serverTimestamp() };
           if(m.replyTo) d.replyTo = { id:String(m.replyTo.id), name:String(m.replyTo.name || '').slice(0, 60), snippet:String(m.replyTo.snippet || '').slice(0, 140) };
-          await F.addDoc(F.collection(db, 'community_rooms', r, 'messages'), d);
+          const ref = await F.addDoc(F.collection(db, 'community_rooms', r, 'messages'), d); return ref.id;
+        },
+        async notify(r, id){
+          await fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ action:'notify', room:r, id }) });
         },
         async deleteMessage(r, id){ await F.deleteDoc(F.doc(db, 'community_rooms', r, 'messages', id)); },
         async addPoint(){
