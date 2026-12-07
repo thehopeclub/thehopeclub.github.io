@@ -507,7 +507,7 @@
       const x = el('button', 'btn', RULINGS[k].icon + ' ' + label); x.type = 'button';
       x.addEventListener('click', async () => {
         if(!confirm('Announce "' + label + '" to everyone?')) return;
-        try { await store.rule(CASE.id, k); box.hidden = true; toast('Ruling sent.'); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
+        try { await store.rule(CASE.id, k); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
       }); ch.appendChild(x);
     });
     b.addEventListener('click', () => { box.hidden = false; });
