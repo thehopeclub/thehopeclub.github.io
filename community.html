@@ -728,7 +728,7 @@
         catch(err){ console.error(err); m.className = 'msg err'; m.textContent = (err && err.code === 'auth/requires-recent-login') ? 'Please sign out and sign in again with the link, then set your password.' : 'Could not save that password. Use at least 8 characters.'; } };
     }
     // notifications: off until the member turns them on, and they can turn them off again any time
-    const VAPID_KEY = '';
+    const VAPID_KEY = 'BCJ8XBioMuIq01JJDUMQNXn4Zube6fIO5-umbfIhwqXWlNQnag7H6Bn3ccb4g1Iw5HkZXm5HjDu46gs4SlIe3ks';
     function setupNotify(user, info){
       const box = $('notifBox'), btn = $('notifBtn'), msg = $('notifMsg');
       const ok = VAPID_KEY && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
