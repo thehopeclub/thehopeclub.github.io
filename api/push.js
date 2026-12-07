@@ -64,7 +64,13 @@ module.exports = async (req, res) => {
         const names = new Map();
         recent.forEach((d) => { const x = d.data(); if (x.authorUid && x.authorName) names.set(x.authorUid, String(x.authorName).toLowerCase()); });
         const low = text.toLowerCase();
+        // a full name ("@Kaitlyn Mitchell") or just the first name ("@Kaitlyn") both count
+        const firstNames = new Map();
+        names.forEach((name, uid) => { const f = name.split(/\s+/)[0]; if (f) { if (!firstNames.has(f)) firstNames.set(f, []); firstNames.get(f).push(uid); } });
         names.forEach((name, uid) => { if (name && low.indexOf('@' + name) >= 0) targets.add(uid); });
+        firstNames.forEach((uids, f) => {
+          if (uids.length === 1 && new RegExp('@' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\p{N}])', 'u').test(low)) targets.add(uids[0]);
+        });
       }
       targets.delete(who.uid);
       if (!targets.size) return res.status(200).json({ ok: true, sent: 0 });
