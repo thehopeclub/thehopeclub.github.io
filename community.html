@@ -63,7 +63,7 @@
   body.in-app{overflow:hidden;overscroll-behavior:none}
   body.in-app header{display:none}
   .demo{position:fixed;left:8px;bottom:78px;z-index:99;background:var(--ink);color:#fff;font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;padding:.35rem .6rem;opacity:.85;pointer-events:none}
-  #vApp{display:flex;position:fixed;inset:0;width:100%;background:#fff}
+  #vApp{display:flex;position:fixed;top:0;left:0;width:100%;height:100%;background:#fff}
 
   .drawer{width:280px;flex:none;border-right:1px solid var(--line-soft);background:#fff;display:flex;flex-direction:column;overflow-y:auto}
   .dhead{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-bottom:1px solid var(--line-soft);padding-top:max(.9rem,env(safe-area-inset-top))}
@@ -148,7 +148,7 @@
   .photoprev img{max-height:84px;max-width:55%;border-radius:8px;display:block}
   .tray{display:flex;gap:.3rem;flex-wrap:wrap}
   .tray button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.2rem;cursor:pointer;padding:.1rem .55rem}
-  .composer{display:flex;align-items:flex-end;gap:.45rem;padding:.55rem .7rem max(.55rem,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:#fff}
+  .composer{display:flex;align-items:flex-end;gap:.45rem;padding:.55rem .7rem max(.9rem,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:#fff}
   .composer textarea{flex:1;min-width:0;font-family:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:20px;padding:.6em .95em;max-height:140px;resize:none;overflow-y:auto}
   .sendbtn{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
   .sendbtn:disabled{opacity:.45}
@@ -440,6 +440,13 @@
   $('menuBtn').addEventListener('click', openDrawer);
   $('scrim').addEventListener('click', closeDrawer);
   $('drawerOut').addEventListener('click', () => $('signOutBtn').click());
+
+  /* keep the whole app, including the message box, inside what the phone really shows (also when the keyboard is up) */
+  (function(){
+    const root = $('vApp'), vv = window.visualViewport;
+    const fit = () => { root.style.height = (vv ? vv.height : window.innerHeight) + 'px'; if(vv && vv.offsetTop) window.scrollTo(0, 0); };
+    fit(); if(vv){ vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); } window.addEventListener('resize', fit);
+  })();
 
   /* the home-screen app: members can keep the community on their phone like any other app */
   if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
