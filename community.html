@@ -360,6 +360,9 @@
   let members = new Map(), lastRows = [], myPrevPts = null, myPrevSolved = null, unsubMembers = null, announces = [], unsubAnn = null;
   // when someone ranks up, their own screen tells everyone (once per rank)
   function announceRank(pts){ const t = tierFor(pts); if(t.n > 0 && store && store.announce) store.announce(t.n).catch(() => {}); }
+  // rank-up lines only stay for 90 seconds, then the conversation closes up again
+  let annCount = -1;
+  setInterval(() => { const n = announces.filter(a => Date.now() - msOf(a.createdAt) < 90000).length; if(n !== annCount){ annCount = n; if(lastRows.length) renderStream(lastRows); } }, 5000);
   function sysEl(a){
     const t = TIERS.find(x => x.n === a.tier) || TIERS[0], d = el('div', 'sys');
     d.appendChild(el('span', null, '🎉 ' + (a.name || 'A member') + ' is now ' + (/^[AEIOU]/i.test(t.name) ? 'an ' : 'a ') + t.icon + ' ' + t.name + '!')); return d;
@@ -389,6 +392,7 @@
     const ok = el('button', 'btn small', 'Keep investigating'); ok.type = 'button'; ok.style.marginTop = '1rem'; ok.addEventListener('click', () => { p.hidden = true; }); c.appendChild(ok); p.appendChild(c);
     for(let i = 0; i < 24; i++){ const f = el('span', 'conf', ['🎉', '✨', '🔎', '🙌', '⭐'][i % 5]); f.style.left = (Math.random() * 100) + '%'; f.style.animationDelay = (Math.random() * .7) + 's'; p.appendChild(f); }
     p.hidden = false;
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { p.hidden = true; }, 6000);
   }
   function updateMembers(rows){
     members = new Map(rows.map(r => [r.uid, r]));
@@ -482,7 +486,7 @@
     }
     let prev = null, lastDay = '';
     const first = msOf(rows[0].createdAt);
-    const items = rows.concat(announces.filter(a => msOf(a.createdAt) >= first).map(a => Object.assign({}, a, { sys:true }))).sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
+    const items = rows.concat(announces.filter(a => msOf(a.createdAt) >= first && Date.now() - msOf(a.createdAt) < 90000).map(a => Object.assign({}, a, { sys:true }))).sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
     items.forEach(m => {
       const ms = msOf(m.createdAt), day = new Date(ms).toDateString();
       if(day !== lastDay){ const d = el('div', 'day'); d.appendChild(el('span', null, dayLabel(ms))); box.appendChild(d); lastDay = day; prev = null; }
@@ -594,7 +598,8 @@
   /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
     $('demoBar').hidden = false;
-    me = { uid:'me', name:'You', mod:true, title:'Moderator' };
+    const asMember = new URLSearchParams(location.search).get('as') === 'member';
+    me = { uid:'me', name:'You', mod:!asMember, title:asMember ? '' : 'Moderator' };
     const now = Date.now();
     const data = {
       'roll-call':[
@@ -615,7 +620,7 @@
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
       async report(){},
-      watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 2400e3 }]); return () => {}; },
+      watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 20e3 }]); return () => {}; },
       async announce(){},
       async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
