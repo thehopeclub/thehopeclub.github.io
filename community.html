@@ -513,7 +513,7 @@
     // one line for the whole group, e.g. "Case 001 solved! 8 investigators moved up a rank."
     rulingLines = rows.filter(r => r.ruling === 'solved' && r.ranked > 0 && msOf(r.createdAt) > RULINGS_AFTER).map(r => ({
       id:'r' + r.id, createdAt:r.createdAt,
-      text:'\uD83C\uDF89 ' + (r.caseId ? 'Case ' + r.caseId : CASE.name) + ' solved! ' + r.ranked + (r.ranked === 1 ? ' investigator' : ' investigators') + ' moved up a rank.' }));
+      text:'\uD83C\uDF89 ' + (r.caseId ? 'Case ' + r.caseId : CASE.name) + ' solved! ' + (r.to && Object.keys(r.to).length ? Object.keys(r.to).map(Number).sort((a, b) => a - b).map(n => r.to[n] + ' promoted to ' + (TIERS.find(t => t.n === n) || TIERS[0]).name).join(', ') + '.' : r.ranked + (r.ranked === 1 ? ' investigator' : ' investigators') + ' moved up a rank.') }));
     if(lastRows.length) renderStream(lastRows);
     // show each ruling once per person, and only if it is recent (so someone joining later is not greeted by old news)
     rows.forEach(r => {
@@ -532,9 +532,9 @@
       x.addEventListener('click', async () => {
         const opens = (k === 'solved' || k === 'unsolved') ? ' This also opens the Briefing Room, so everyone can read each other' + String.fromCharCode(8217) + 's findings.' : '';
         if(!confirm('Announce "' + label + '" to everyone?' + opens)) return;
-        let ranked = 0;
-        if(k === 'solved') members.forEach(m => { if(Array.isArray(m.solved) && m.solved.includes(CASE.id)){ const base = (m.xp || 0) + PTS.solved * m.solved.filter(c => c !== CASE.id).length; if(tierFor(base + PTS.solved).n > tierFor(base).n) ranked++; } });
-        try { await store.rule(CASE.id, k, ranked); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
+        let ranked = 0; const to = {};
+        if(k === 'solved') members.forEach(m => { if(Array.isArray(m.solved) && m.solved.includes(CASE.id)){ const base = (m.xp || 0) + PTS.solved * m.solved.filter(c => c !== CASE.id).length; const nt = tierFor(base + PTS.solved).n; if(nt > tierFor(base).n){ ranked++; to[nt] = (to[nt] || 0) + 1; } } });
+        try { await store.rule(CASE.id, k, ranked, to); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
       }); ch.appendChild(x);
     });
     b.addEventListener('click', () => { box.hidden = false; });
@@ -718,7 +718,7 @@
       async announce(){},
       watchRulings(cb){ cb([]); return () => {}; },
       watchCaseOpen(cb){ cb(false); return () => {}; },
-      async rule(caseId, ruling, ranked){ showRuling({ ruling }); },
+      async rule(caseId, ruling, ranked, to){ showRuling({ ruling }); },
       async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
       async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
@@ -905,8 +905,8 @@
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
-        async rule(caseId, ruling, ranked){
-          await F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, ranked:Number(ranked) || 0, byUid:me.uid, createdAt:F.serverTimestamp() });
+        async rule(caseId, ruling, ranked, to){
+          await F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, ranked:Number(ranked) || 0, to:to || {}, byUid:me.uid, createdAt:F.serverTimestamp() });
           if(ruling === 'solved' || ruling === 'unsolved') await F.setDoc(F.doc(db, 'community_cases', monthId()), { revealed:true, caseId:String(caseId), byUid:me.uid, createdAt:F.serverTimestamp() });
         },
         watchAnnouncements(cb){
