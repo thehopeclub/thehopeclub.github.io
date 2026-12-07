@@ -500,13 +500,14 @@
     p.hidden = false;
     clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { p.hidden = true; }, 9000);
   }
+  const RULINGS_AFTER = Date.parse('2026-12-08T12:00:00Z'); // rulings sent while testing, before this moment, are never shown
   function onRulings(rows){
     // show each ruling once per person, and only if it is recent (so someone joining later is not greeted by old news)
     rows.forEach(r => {
       const key = 'mjmcRuling:' + me.uid + ':' + r.id; let seen = null; try { seen = localStorage.getItem(key); } catch(_) {}
       if(seen) return;
       try { localStorage.setItem(key, '1'); } catch(_) {}
-      if(Date.now() - msOf(r.createdAt) < 3 * 24 * 3600e3) showRuling(r);
+      if(msOf(r.createdAt) > RULINGS_AFTER && Date.now() - msOf(r.createdAt) < 3 * 24 * 3600e3) showRuling(r);
     });
   }
   function setupRuling(){
