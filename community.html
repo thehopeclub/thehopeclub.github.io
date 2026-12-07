@@ -493,6 +493,11 @@
         : { icon:'🕵️', title:'Investigators are still working on this case.', text:'Yours isn' + String.fromCharCode(8217) + 't over. Keep investigating and post your findings in the Briefing Room before the month ends.', confetti:false };
     }
     const p = $('promo'); p.textContent = '';
+    // say which case it is, so people know exactly what was ruled on
+    const cname = r.caseId ? 'Case ' + r.caseId : CASE.name;
+    const T = { 'Case Solved!':cname + ' Solved!', 'Case Not Solved':cname + ' Not Solved', 'Cold Case':cname + ': Cold Case', 'You solved it!':'You solved ' + cname + '!',
+      'Investigators are still working on this case.':'Investigators are still working on ' + cname + '.' };
+    if(T[k.title]) k = Object.assign({}, k, { title:T[k.title] });
     const c = el('div', 'promo-card');
     c.appendChild(el('div', 'promo-ico', k.icon)); c.appendChild(el('h2', null, k.title)); c.appendChild(el('p', null, k.text));
     const ok = el('button', 'btn small', 'Okay'); ok.type = 'button'; ok.style.marginTop = '1rem'; ok.addEventListener('click', () => { p.hidden = true; }); c.appendChild(ok); p.appendChild(c);
