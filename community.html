@@ -222,7 +222,7 @@
     <h1>Enter the community</h1>
     <p>Sign in with the email you used to join The Mystery of Jesus Mail Club.</p>
     <form id="signInForm" autocomplete="on">
-      <input type="email" id="signInEmail" placeholder="you@email.com" aria-label="Email address" autocomplete="email" required>
+      <input type="email" id="signInEmail" placeholder="you@email.com" aria-label="Email address" autocomplete="username" required>
       <input type="password" id="signInPass" placeholder="Password" aria-label="Password" autocomplete="current-password">
       <button class="btn" id="signInBtn" type="submit">Sign in</button>
       <button class="btn ghost" id="linkBtn" type="button">First time? Email me a sign-in link</button>
@@ -629,9 +629,13 @@
       apiKey: "AIzaSyCZxTTEvg4_YsPK6yKKPxqAabpc4VdxMs8", authDomain: "the-hope-club-ec254.firebaseapp.com", projectId: "the-hope-club-ec254",
       storageBucket: "the-hope-club-ec254.firebasestorage.app", messagingSenderId: "172386862698", appId: "1:172386862698:web:655ad4950bcdb832b96c13"
     });
-    const auth = A.getAuth(app), db = F.getFirestore(app);
+    let auth;
+    // remember the member for as long as the phone allows: try the sturdiest storage first, then fall back
+    try { auth = A.initializeAuth(app, { persistence:[A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence] }); }
+    catch(_) { auth = A.getAuth(app); }
+    const db = F.getFirestore(app);
+    try { if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(_) {}
     const KEY = 'mjmcEmail';
-    try { await A.setPersistence(auth, A.browserLocalPersistence); } catch(_) {}
 
     const emailOk = () => { const i = $('signInEmail'); return i.value.trim() && i.checkValidity(); };
     $('signInForm').addEventListener('submit', async (e) => {
