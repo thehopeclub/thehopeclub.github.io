@@ -299,6 +299,11 @@
         <li><strong>No spoilers or selling.</strong></li>
       </ol>
     </div>
+    <div class="install" id="notifBox" hidden>
+      <button class="btn small" id="notifBtn" type="button">🔕 Turn on notifications</button>
+      <button class="btn ghost small" id="sendBtn" type="button" hidden style="margin-top:.5rem">📣 Send a notification</button>
+      <p id="notifMsg"></p>
+    </div>
     <div class="install" id="installBox" hidden>
       <button class="btn small" id="installBtn" type="button">📲 Add to your home screen</button>
       <p id="installHow" hidden>On an iPhone: tap the Share button (the square with an arrow) at the bottom of Safari, then "Add to Home Screen". On Android: tap the ⋮ menu in Chrome, then "Install app".</p>
@@ -722,7 +727,43 @@
         try { await A.updatePassword(user, $('passInput').value); try { localStorage.setItem('mjmcPwSet', '1'); } catch(_) {} begin(user, info); }
         catch(err){ console.error(err); m.className = 'msg err'; m.textContent = (err && err.code === 'auth/requires-recent-login') ? 'Please sign out and sign in again with the link, then set your password.' : 'Could not save that password. Use at least 8 characters.'; } };
     }
+    // notifications: off until the member turns them on, and they can turn them off again any time
+    const VAPID_KEY = '';
+    function setupNotify(user, info){
+      const box = $('notifBox'), btn = $('notifBtn'), msg = $('notifMsg');
+      const ok = VAPID_KEY && 'serviceWorker' in navigator && 'Notification' in window && 'PushManager' in window;
+      if(!ok){ box.hidden = true; return; }
+      box.hidden = false;
+      const mkey = 'mjmcPush:' + user.uid;
+      const on = () => { let v = ''; try { v = localStorage.getItem(mkey); } catch(_) {} return Notification.permission === 'granted' && v === '1'; };
+      const paint = () => { btn.textContent = on() ? '🔔 Notifications are on. Tap to turn off' : '🔕 Turn on notifications'; };
+      const call = async (body) => fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await user.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify(body) });
+      const tokenNow = async () => { const M = await import(G + 'firebase-messaging.js'); const reg = await navigator.serviceWorker.ready; return M.getToken(M.getMessaging(app), { vapidKey:VAPID_KEY, serviceWorkerRegistration:reg }); };
+      paint();
+      btn.onclick = async () => {
+        btn.disabled = true; msg.textContent = '';
+        try {
+          if(on()){ await call({ action:'unsubscribe', token:await tokenNow() }); try { localStorage.setItem(mkey, '0'); } catch(_) {} msg.textContent = 'Notifications are off.'; }
+          else {
+            const perm = await Notification.requestPermission();
+            if(perm !== 'granted') msg.textContent = 'Notifications are blocked for this app. You can allow them in your phone settings.';
+            else { const r = await call({ action:'subscribe', token:await tokenNow() }); if(r.ok){ try { localStorage.setItem(mkey, '1'); } catch(_) {} msg.textContent = 'Notifications are on.'; } else msg.textContent = 'Could not turn them on just now. Please try again.'; }
+          }
+        } catch(e){ console.error(e); msg.textContent = 'Could not change notifications just now.'; }
+        btn.disabled = false; paint();
+      };
+      const sb = $('sendBtn'); sb.hidden = !info.mod;
+      sb.onclick = async () => {
+        const text = (prompt('What should the notification say?') || '').trim(); if(!text) return;
+        if(!confirm('Send this to everyone who has notifications on?
+
+' + text)) return;
+        try { const r = await call({ action:'send', title:'The Mystery of Jesus', body:text }); const j = await r.json().catch(() => ({})); msg.textContent = r.ok ? 'Sent to ' + j.sent + ' phone(s).' : 'Could not send (' + (j.error || r.status) + ').'; }
+        catch(_) { msg.textContent = 'Could not send just now.'; }
+      };
+    }
     function begin(user, info){
+      setupNotify(user, info);
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
         watchMessages(r, cb){
