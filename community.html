@@ -755,9 +755,7 @@
       const sb = $('sendBtn'); sb.hidden = !info.mod;
       sb.onclick = async () => {
         const text = (prompt('What should the notification say?') || '').trim(); if(!text) return;
-        if(!confirm('Send this to everyone who has notifications on?
-
-' + text)) return;
+        if(!confirm('Send this to everyone who has notifications on? ' + text)) return;
         try { const r = await call({ action:'send', title:'The Mystery of Jesus', body:text }); const j = await r.json().catch(() => ({})); msg.textContent = r.ok ? 'Sent to ' + j.sent + ' phone(s).' : 'Could not send (' + (j.error || r.status) + ').'; }
         catch(_) { msg.textContent = 'Could not send just now.'; }
       };
