@@ -341,10 +341,10 @@
 <script type="module">
   const ROOMS = [
     { id:'roll-call',     icon:'\uD83D\uDC4B', name:'Roll Call',            blurb:'Introduce yourself.',               long:'Say hello. Share your first name, where you are, and what brought you here.', prompt:'Hi, I’m… and I joined because…' },
-    { id:'deliberation',  icon:'\uD83D\uDCAD', name:'The Deliberation Room',blurb:'Think it through.',                  long:'Share clues and verses, work through the case, and debate each other kindly.', prompt:'What did you find in this month’s case?' },
-    { id:'bench',         icon:'\u2753', name:'Approach the Bench',   blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
-    { id:'verdict',       icon:'\u2696\uFE0F', name:'The Verdict Room',     blurb:'Submit your final verdict.',         long:'When your investigation is complete, post your final verdict here.',            prompt:'My verdict is…' },
-    { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' },
+    { id:'deliberation',  icon:'\uD83D\uDCAD', name:'The Incident Room',    blurb:'Work through the clues.',                  long:'Share the clues and verses you found, piece together the evidence, and talk it through kindly.', prompt:'What did you find in this month’s case?' },
+    { id:'bench',         icon:'\u2753', name:'The Tip Line',          blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
+    { id:'verdict',       icon:'\u2696\uFE0F', name:'The Case Report',       blurb:'Submit your final report.',          long:'When your investigation is complete, post your final report here.',             prompt:'My conclusion is…' },
+    { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Room',       blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' },
     { id:'break-room',    icon:'\u2615', name:'Break Room',           blurb:'Just hang out.',                    long:'Take a break from the case. Get to know each other, talk about life, and make friends.', prompt:'' }
   ];
   const $ = (id) => document.getElementById(id);
@@ -475,9 +475,9 @@
 
   /* ---------- rulings: moderators close out the case, everyone sees it once ---------- */
   const RULINGS = {
-    solved:   { icon:'🔍', title:'Case Solved!',  text:'The jury reached the right verdict. Well done, investigators.', confetti:true },
-    unsolved: { icon:'📁', title:'Case Not Solved', text:'A verdict was reached, but the case remains unsolved.', confetti:false },
-    mistrial: { icon:'⚖️', title:'Mistrial', text:'The jury could not agree. The case is not closed. Watch for new evidence from the moderators.', confetti:false }
+    solved:   { icon:'🔍', title:'Case Solved!',  text:'The investigators cracked it. Well done!', confetti:true },
+    unsolved: { icon:'📁', title:'Case Not Solved', text:'The reports are in, but the case remains unsolved.', confetti:false },
+    mistrial: { icon:'❄️', title:'Cold Case', text:'The trail has gone cold and the investigators could not agree. The case is not closed. Watch for new clues from the moderators.', confetti:false }
   };
   let unsubRulings = null;
   function showRuling(r){
@@ -503,7 +503,7 @@
     const b = $('rulingBtn'), box = $('rulingBox'), ch = $('rulingChoices');
     b.hidden = !(me.mod && room === 'verdict');
     if(b.dataset.wired) return; b.dataset.wired = '1';
-    [['solved', 'Case Solved'], ['unsolved', 'Case Not Solved'], ['mistrial', 'Mistrial']].forEach(([k, label]) => {
+    [['solved', 'Case Solved'], ['unsolved', 'Case Not Solved'], ['mistrial', 'Cold Case']].forEach(([k, label]) => {
       const x = el('button', 'btn', RULINGS[k].icon + ' ' + label); x.type = 'button';
       x.addEventListener('click', async () => {
         if(!confirm('Announce "' + label + '" to everyone?')) return;
