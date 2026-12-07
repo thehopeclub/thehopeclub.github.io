@@ -20,7 +20,7 @@ service cloud.firestore {
     match /community_rooms/{roomId}/messages/{msgId} {
       allow read: if isMember();
       allow create: if isMember() && goodAuthor()
-        && roomId in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer']
+        && roomId in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer', 'break-room']
         && request.resource.data.body is string
         && request.resource.data.body.size() <= 2000
         && request.resource.data.body.size() > 0
@@ -83,6 +83,18 @@ service cloud.firestore {
         && aid == request.auth.uid + '_' + string(request.resource.data.tier)
         && pointsOfMe() >= request.resource.data.tier
         && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isMod();
+    }
+
+    // the moderators' ruling on a case (solved / not solved / mistrial). Everyone signed in can read it, only moderators can write it.
+    match /community_rulings/{rid} {
+      allow read: if isMember();
+      allow create: if isMod()
+        && request.resource.data.ruling in ['solved', 'unsolved', 'mistrial']
+        && request.resource.data.caseId is string && request.resource.data.caseId.size() <= 40
+        && request.resource.data.byUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
       allow update: if false;
       allow delete: if isMod();

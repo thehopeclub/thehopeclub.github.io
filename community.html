@@ -88,7 +88,7 @@
   .pane{flex:1;min-width:0;display:flex;flex-direction:column;background:#fff}
   .top{display:flex;align-items:center;gap:.7rem;padding:.6rem .9rem;border-bottom:1px solid var(--line-soft);padding-top:max(.6rem,env(safe-area-inset-top))}
   .top .ri{font-size:1.5rem}
-  .tt{min-width:0}
+  .tt{min-width:0;flex:1 1 0;overflow:hidden}
   .tt h1{font-size:.95rem;font-weight:400;letter-spacing:.05em;text-transform:uppercase;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tt p{font-size:.72rem;color:var(--ink-faint);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .iconbtn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);display:inline-grid;place-items:center;cursor:pointer;font-size:1.15rem;font-family:inherit;padding:0}
@@ -321,6 +321,7 @@
       <button class="iconbtn menubtn" id="menuBtn" type="button" aria-label="Show the rooms"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <span class="ri" id="roomIcon"></span>
       <div class="tt"><h1 id="roomTitle"></h1><p id="roomSub"></p></div>
+      <button class="btn small" id="rulingBtn" type="button" hidden aria-label="Rule on the case" style="flex:none;padding:.5rem .8rem;margin-left:auto">⚖️ Rule</button>
     </div>
     <div class="stream" id="stream" role="log" aria-live="polite"></div>
     <div class="replybar" id="replyBar" hidden></div>
@@ -334,6 +335,7 @@
   </section>
 </div>
 <div class="promo" id="promo" hidden></div>
+<div class="promo" id="rulingBox" hidden><div class="promo-card"><h2>Rule on this case</h2><p>Everyone in the community will see your ruling.</p><div id="rulingChoices" style="display:grid;gap:.5rem;margin-top:1rem"></div><button class="btn ghost small" id="rulingCancel" type="button" style="margin-top:.8rem">Cancel</button></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script type="module">
@@ -342,7 +344,8 @@
     { id:'deliberation',  icon:'\uD83D\uDCAD', name:'The Deliberation Room',blurb:'Think it through.',                  long:'Share clues and verses, work through the case, and debate each other kindly.', prompt:'What did you find in this month’s case?' },
     { id:'bench',         icon:'\u2753', name:'Approach the Bench',   blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
     { id:'verdict',       icon:'\u2696\uFE0F', name:'The Verdict Room',     blurb:'Submit your final verdict.',         long:'When your investigation is complete, post your final verdict here.',            prompt:'My verdict is…' },
-    { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' }
+    { id:'prayer',        icon:'\uD83D\uDE4F', name:'The Prayer Docket',    blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' },
+    { id:'break-room',    icon:'\u2615', name:'Break Room',           blurb:'Just hang out.',                    long:'Take a break from the case. Get to know each other, talk about life, and make friends.', prompt:'' }
   ];
   const $ = (id) => document.getElementById(id);
   const VIEWS = ['vLoading','vSignIn','vName','vPass','vDenied','vSoon','vApp'];
@@ -470,10 +473,51 @@
     else { $('installHow').hidden = !$('installHow').hidden; }
   });
 
+  /* ---------- rulings: moderators close out the case, everyone sees it once ---------- */
+  const RULINGS = {
+    solved:   { icon:'🔍', title:'Case Solved!',  text:'The jury reached the right verdict. Well done, investigators.', confetti:true },
+    unsolved: { icon:'📁', title:'Case Not Solved', text:'A verdict was reached, but the case remains unsolved.', confetti:false },
+    mistrial: { icon:'⚖️', title:'Mistrial', text:'The jury could not agree. The case is not closed. Watch for new evidence from the moderators.', confetti:false }
+  };
+  let unsubRulings = null;
+  function showRuling(r){
+    const k = RULINGS[r.ruling]; if(!k) return;
+    const p = $('promo'); p.textContent = '';
+    const c = el('div', 'promo-card');
+    c.appendChild(el('div', 'promo-ico', k.icon)); c.appendChild(el('h2', null, k.title)); c.appendChild(el('p', null, k.text));
+    const ok = el('button', 'btn small', 'Okay'); ok.type = 'button'; ok.style.marginTop = '1rem'; ok.addEventListener('click', () => { p.hidden = true; }); c.appendChild(ok); p.appendChild(c);
+    if(k.confetti) for(let i = 0; i < 24; i++){ const f = el('span', 'conf', ['🎉', '✨', '🔎', '🙌', '⭐'][i % 5]); f.style.left = (Math.random() * 100) + '%'; f.style.animationDelay = (Math.random() * .7) + 's'; p.appendChild(f); }
+    p.hidden = false;
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { p.hidden = true; }, 9000);
+  }
+  function onRulings(rows){
+    // show each ruling once per person, and only if it is recent (so someone joining later is not greeted by old news)
+    rows.forEach(r => {
+      const key = 'mjmcRuling:' + me.uid + ':' + r.id; let seen = null; try { seen = localStorage.getItem(key); } catch(_) {}
+      if(seen) return;
+      try { localStorage.setItem(key, '1'); } catch(_) {}
+      if(Date.now() - msOf(r.createdAt) < 3 * 24 * 3600e3) showRuling(r);
+    });
+  }
+  function setupRuling(){
+    const b = $('rulingBtn'), box = $('rulingBox'), ch = $('rulingChoices');
+    b.hidden = !(me.mod && room === 'verdict');
+    if(b.dataset.wired) return; b.dataset.wired = '1';
+    [['solved', 'Case Solved'], ['unsolved', 'Case Not Solved'], ['mistrial', 'Mistrial']].forEach(([k, label]) => {
+      const x = el('button', 'btn', RULINGS[k].icon + ' ' + label); x.type = 'button';
+      x.addEventListener('click', async () => {
+        if(!confirm('Announce "' + label + '" to everyone?')) return;
+        try { await store.rule(CASE.id, k); box.hidden = true; toast('Ruling sent.'); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
+      }); ch.appendChild(x);
+    });
+    b.addEventListener('click', () => { box.hidden = false; });
+    $('rulingCancel').addEventListener('click', () => { box.hidden = true; });
+  }
   function openRoom(){
     const r = ROOMS.find(x => x.id === room);
     $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
     $('msgText').placeholder = ''; $('msgText').value = ''; grow();
+    setupRuling();
     setReply(null); $('tray').hidden = true;
     if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
     stops.forEach(f => f()); stops = [];
@@ -614,7 +658,8 @@
   document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); } });
 
   function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
-    if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); }); openRoom(); }
+    if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); });
+    if(unsubRulings) unsubRulings(); unsubRulings = store.watchRulings(onRulings); openRoom(); }
 
   /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
@@ -643,6 +688,8 @@
       async report(){},
       watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 20e3 }]); return () => {}; },
       async announce(){},
+      watchRulings(cb){ cb([]); return () => {}; },
+      async rule(caseId, ruling){ showRuling({ ruling }); },
       async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
       async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
@@ -802,6 +849,14 @@
             if(count >= 15) return;
             tx.set(ref, { name:String(me.name).slice(0, 60), solved:Array.isArray(d.solved) ? d.solved : [], xp:(d.xp || 0) + 1, day:today, dayCount:count + 1, updatedAt:F.serverTimestamp() }, { merge:true });
           });
+        },
+        watchRulings(cb){
+          return F.onSnapshot(F.query(F.collection(db, 'community_rulings'), F.orderBy('createdAt', 'desc'), F.limit(5)),
+            (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); cb(rows); },
+            (err) => { console.error(err); cb([]); });
+        },
+        rule(caseId, ruling){
+          return F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, byUid:me.uid, createdAt:F.serverTimestamp() });
         },
         watchAnnouncements(cb){
           return F.onSnapshot(F.query(F.collection(db, 'community_announcements'), F.orderBy('createdAt', 'desc'), F.limit(30)),
