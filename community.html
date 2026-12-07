@@ -324,6 +324,7 @@
       <button class="btn small" id="rulingBtn" type="button" hidden aria-label="Rule on the case" style="flex:none;padding:.5rem .8rem;margin-left:auto">⚖️ Rule</button>
     </div>
     <div class="stream" id="stream" role="log" aria-live="polite"></div>
+    <div class="replybar" id="sealBar" hidden>🔒 Your findings are sealed. Only you and the moderators can read them until the case is ruled on.</div>
     <div class="replybar" id="replyBar" hidden></div>
     <div class="tray" id="mentionBar" hidden></div>
     <div class="tray" id="tray" hidden></div>
@@ -479,9 +480,18 @@
     unsolved: { icon:'📁', title:'Case Not Solved', text:'The reports are in, but the case remains unsolved.', confetti:false },
     mistrial: { icon:'❄️', title:'Cold Case', text:'The trail has gone cold and the investigators could not agree. The case is not closed. Watch for new clues from the moderators.', confetti:false }
   };
-  let unsubRulings = null;
+  let unsubRulings = null, verdictOpen = false;
+  // one "open" flag per calendar month: when a moderator rules solved / not solved, that month's Briefing Room opens up
+  function monthId(){ const d = new Date(); return String(d.getUTCFullYear() * 100 + d.getUTCMonth() + 1); }
+  function updateSeal(){ $('sealBar').hidden = !(room === 'verdict' && !me.mod && !verdictOpen); }
   function showRuling(r){
-    const k = RULINGS[r.ruling]; if(!k) return;
+    let k = RULINGS[r.ruling]; if(!k) return;
+    // members who have not solved it yet get an encouraging note instead, and no confetti
+    if(r.ruling === 'solved' && !me.mod){
+      k = solvedOf(me.uid).includes(CASE.id)
+        ? { icon:'🔍', title:'You solved it!', text:'You cracked the case. Well done, investigator.', confetti:true }
+        : { icon:'🕵️', title:'Investigators are still working on this case.', text:'Yours isn' + String.fromCharCode(8217) + 't over. Keep investigating and post your findings in the Briefing Room before the month ends.', confetti:false };
+    }
     const p = $('promo'); p.textContent = '';
     const c = el('div', 'promo-card');
     c.appendChild(el('div', 'promo-ico', k.icon)); c.appendChild(el('h2', null, k.title)); c.appendChild(el('p', null, k.text));
@@ -506,7 +516,8 @@
     [['solved', 'Case Solved'], ['unsolved', 'Case Not Solved'], ['mistrial', 'Cold Case']].forEach(([k, label]) => {
       const x = el('button', 'btn', RULINGS[k].icon + ' ' + label); x.type = 'button';
       x.addEventListener('click', async () => {
-        if(!confirm('Announce "' + label + '" to everyone?')) return;
+        const opens = (k === 'solved' || k === 'unsolved') ? ' This also opens the Briefing Room, so everyone can read each other' + String.fromCharCode(8217) + 's findings.' : '';
+        if(!confirm('Announce "' + label + '" to everyone?' + opens)) return;
         try { await store.rule(CASE.id, k); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
       }); ch.appendChild(x);
     });
@@ -517,7 +528,7 @@
     const r = ROOMS.find(x => x.id === room);
     $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
     $('msgText').placeholder = ''; $('msgText').value = ''; grow();
-    setupRuling();
+    setupRuling(); updateSeal();
     setReply(null); $('tray').hidden = true;
     if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
     stops.forEach(f => f()); stops = [];
@@ -828,7 +839,25 @@
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
         watchMessages(r, cb){
-          return F.onSnapshot(F.query(F.collection(db, 'community_rooms', r, 'messages'), F.orderBy('createdAt', 'desc'), F.limit(80)),
+          const col = F.collection(db, 'community_rooms', r, 'messages');
+          if(r === 'verdict' && !me.mod){
+            // members only ever read their own findings until a moderator rules; then the whole room opens
+            let stop = () => {}, cur = null;
+            const mode = (open) => {
+              stop(); verdictOpen = open; updateSeal();
+              const q = open ? F.query(col, F.orderBy('createdAt', 'desc'), F.limit(80)) : F.query(col, F.where('authorUid', '==', me.uid));
+              stop = F.onSnapshot(q, (snap) => {
+                const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' }))));
+                if(open) rows.reverse(); else rows.sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
+                cb(rows);
+              }, (err) => { console.error(err); cb([]); });
+            };
+            const unOpen = F.onSnapshot(F.doc(db, 'community_cases', monthId()),
+              (snap) => { const open = snap.exists(); if(open !== cur){ cur = open; mode(open); } },
+              (err) => { console.error(err); if(cur !== false){ cur = false; mode(false); } });
+            return () => { stop(); unOpen(); };
+          }
+          return F.onSnapshot(F.query(col, F.orderBy('createdAt', 'desc'), F.limit(80)),
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); rows.reverse(); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
@@ -855,8 +884,9 @@
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
-        rule(caseId, ruling){
-          return F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, byUid:me.uid, createdAt:F.serverTimestamp() });
+        async rule(caseId, ruling){
+          await F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, byUid:me.uid, createdAt:F.serverTimestamp() });
+          if(ruling === 'solved' || ruling === 'unsolved') await F.setDoc(F.doc(db, 'community_cases', monthId()), { revealed:true, caseId:String(caseId), byUid:me.uid, createdAt:F.serverTimestamp() });
         },
         watchAnnouncements(cb){
           return F.onSnapshot(F.query(F.collection(db, 'community_announcements'), F.orderBy('createdAt', 'desc'), F.limit(30)),

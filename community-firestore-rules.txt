@@ -18,7 +18,10 @@ service cloud.firestore {
 
     // the chat: one folder of messages for each room
     match /community_rooms/{roomId}/messages/{msgId} {
-      allow read: if isMember();
+      // the Briefing Room ('verdict') is sealed: members read only their own findings, moderators read all,
+      // and once a moderator rules (which writes this month's community_cases doc) everyone can read everything.
+      allow read: if isMember() && (roomId != 'verdict' || isMod() || resource.data.authorUid == request.auth.uid
+        || exists(/databases/$(database)/documents/community_cases/$(string(request.time.year() * 100 + request.time.month()))));
       allow create: if isMember() && goodAuthor()
         && roomId in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer', 'break-room']
         && request.resource.data.body is string
@@ -96,6 +99,15 @@ service cloud.firestore {
         && request.resource.data.caseId is string && request.resource.data.caseId.size() <= 40
         && request.resource.data.byUid == request.auth.uid
         && request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isMod();
+    }
+
+    // marks a month's Briefing Room as opened (written by a moderator when they rule solved / not solved)
+    match /community_cases/{cid} {
+      allow read: if isMember();
+      allow create: if isMod() && cid == string(request.time.year() * 100 + request.time.month())
+        && request.resource.data.revealed == true;
       allow update: if false;
       allow delete: if isMod();
     }
