@@ -373,9 +373,10 @@
   function announceRank(pts){ const t = tierFor(pts); if(t.n > 0 && store && store.announce) store.announce(t.n).catch(() => {}); }
   // rank-up lines only stay for 90 seconds, then the conversation closes up again
   let annCount = -1;
-  setInterval(() => { const n = announces.filter(a => Date.now() - msOf(a.createdAt) < 90000).length; if(n !== annCount){ annCount = n; if(lastRows.length) renderStream(lastRows); } }, 5000);
+  setInterval(() => { const n = announces.concat(rulingLines).filter(a => Date.now() - msOf(a.createdAt) < 90000).length; if(n !== annCount){ annCount = n; if(lastRows.length) renderStream(lastRows); } }, 5000);
   function sysEl(a){
     const t = TIERS.find(x => x.n === a.tier) || TIERS[0], d = el('div', 'sys');
+    if(a.text){ d.appendChild(el('span', null, a.text)); return d; }
     d.appendChild(el('span', null, '🎉 ' + (a.name || 'A member') + ' is now ' + (/^[AEIOU]/i.test(t.name) ? 'an ' : 'a ') + t.icon + ' ' + t.name + '!')); return d;
   }
   function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
@@ -415,11 +416,11 @@
       // remember the last rank this person saw on this device; if it has gone up while they were away, celebrate now
       let seen = null; try { const v = localStorage.getItem('mjmcTier:' + me.uid); if(v !== null) seen = Number(v); } catch(_) {}
       const nowTier = tierFor(pts).n;
-      if(myPrevPts === null && seen !== null && nowTier > seen){ celebrate('rank', pts); announceRank(pts); }
+      if(myPrevPts === null && seen !== null && nowTier > seen){ celebrate('rank', pts); }
       try { localStorage.setItem('mjmcTier:' + me.uid, String(nowTier)); } catch(_) {}
     }
     if(myPrevPts !== null && !me.mod){
-      if(tierFor(pts).n > tierFor(myPrevPts).n){ const go = () => { celebrate('rank', pts); announceRank(pts); }; if(Date.now() - openedAt < 4000) setTimeout(go, 9500); else go(); }
+      if(tierFor(pts).n > tierFor(myPrevPts).n){ if(Date.now() - openedAt < 4000) setTimeout(() => celebrate('rank', pts), 9500); else { celebrate('rank', pts); announceRank(pts); } }
     }
     myPrevPts = pts; myPrevSolved = solved; renderRank();
     if(lastRows.length) renderStream(lastRows);
@@ -482,7 +483,7 @@
     unsolved: { icon:'📁', title:'Case Not Solved', text:'The reports are in, but the case remains unsolved.', confetti:false },
     mistrial: { icon:'❄️', title:'Cold Case', text:'The trail has gone cold and the investigators could not agree. The case is not closed. Watch for new clues from the moderators.', confetti:false }
   };
-  let unsubRulings = null, unsubOpen = null, verdictOpen = false;
+  let unsubRulings = null, unsubOpen = null, verdictOpen = false, rulingLines = [];
   // one "open" flag per calendar month: when a moderator rules solved / not solved, that month's Briefing Room opens up
   function monthId(){ const d = new Date(); return String(d.getUTCFullYear() * 100 + d.getUTCMonth() + 1); }
   function updateSeal(){ $('sealBar').hidden = !(room === 'verdict' && !me.mod && !verdictOpen); }
@@ -509,6 +510,11 @@
   }
   const RULINGS_AFTER = Date.parse('2026-12-08T12:00:00Z'); // rulings sent while testing, before this moment, are never shown
   function onRulings(rows){
+    // one line for the whole group, e.g. "Case 001 solved! 8 investigators moved up a rank."
+    rulingLines = rows.filter(r => r.ruling === 'solved' && r.ranked > 0 && msOf(r.createdAt) > RULINGS_AFTER).map(r => ({
+      id:'r' + r.id, createdAt:r.createdAt,
+      text:'\uD83C\uDF89 ' + (r.caseId ? 'Case ' + r.caseId : CASE.name) + ' solved! ' + r.ranked + (r.ranked === 1 ? ' investigator' : ' investigators') + ' moved up a rank.' }));
+    if(lastRows.length) renderStream(lastRows);
     // show each ruling once per person, and only if it is recent (so someone joining later is not greeted by old news)
     rows.forEach(r => {
       const key = 'mjmcRuling:' + me.uid + ':' + r.id; let seen = null; try { seen = localStorage.getItem(key); } catch(_) {}
@@ -526,7 +532,9 @@
       x.addEventListener('click', async () => {
         const opens = (k === 'solved' || k === 'unsolved') ? ' This also opens the Briefing Room, so everyone can read each other' + String.fromCharCode(8217) + 's findings.' : '';
         if(!confirm('Announce "' + label + '" to everyone?' + opens)) return;
-        try { await store.rule(CASE.id, k); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
+        let ranked = 0;
+        if(k === 'solved') members.forEach(m => { if(Array.isArray(m.solved) && m.solved.includes(CASE.id)){ const base = (m.xp || 0) + PTS.solved * m.solved.filter(c => c !== CASE.id).length; if(tierFor(base + PTS.solved).n > tierFor(base).n) ranked++; } });
+        try { await store.rule(CASE.id, k, ranked); box.hidden = true; toast('Ruling sent.'); setTimeout(() => { if($('promo').hidden) showRuling({ ruling:k }); }, 700); } catch(e){ console.error(e); toast('Could not send the ruling.'); }
       }); ch.appendChild(x);
     });
     b.addEventListener('click', () => { box.hidden = false; });
@@ -556,7 +564,7 @@
     }
     let prev = null, lastDay = '';
     const first = msOf(rows[0].createdAt);
-    const items = rows.concat(announces.filter(a => msOf(a.createdAt) >= first && Date.now() - msOf(a.createdAt) < 90000).map(a => Object.assign({}, a, { sys:true }))).sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
+    const items = rows.concat(announces.concat(rulingLines).filter(a => msOf(a.createdAt) >= first && Date.now() - msOf(a.createdAt) < 90000).map(a => Object.assign({}, a, { sys:true }))).sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
     items.forEach(m => {
       const ms = msOf(m.createdAt), day = new Date(ms).toDateString();
       if(day !== lastDay){ const d = el('div', 'day'); d.appendChild(el('span', null, dayLabel(ms))); box.appendChild(d); lastDay = day; prev = null; }
@@ -710,7 +718,7 @@
       async announce(){},
       watchRulings(cb){ cb([]); return () => {}; },
       watchCaseOpen(cb){ cb(false); return () => {}; },
-      async rule(caseId, ruling){ showRuling({ ruling }); },
+      async rule(caseId, ruling, ranked){ showRuling({ ruling }); },
       async addPoint(){ const r = memberRows.find(x => x.uid === me.uid); r.xp = (r.xp || 0) + 1; memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); },
       watchMembers(cb){ memberCb.push(cb); cb(memberRows.map(r => Object.assign({}, r))); return () => { memberCb = memberCb.filter(f => f !== cb); }; },
       async setSolved(uid, name, caseId, on){ const r = memberRows.find(x => x.uid === uid) || (memberRows.push({ uid, name, solved:[] }), memberRows[memberRows.length - 1]); r.solved = on ? Array.from(new Set(r.solved.concat(caseId))) : r.solved.filter(x => x !== caseId); memberCb.forEach(f => f(memberRows.map(x => Object.assign({}, x)))); }
@@ -897,8 +905,8 @@
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
-        async rule(caseId, ruling){
-          await F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, byUid:me.uid, createdAt:F.serverTimestamp() });
+        async rule(caseId, ruling, ranked){
+          await F.addDoc(F.collection(db, 'community_rulings'), { caseId:String(caseId), ruling:ruling, ranked:Number(ranked) || 0, byUid:me.uid, createdAt:F.serverTimestamp() });
           if(ruling === 'solved' || ruling === 'unsolved') await F.setDoc(F.doc(db, 'community_cases', monthId()), { revealed:true, caseId:String(caseId), byUid:me.uid, createdAt:F.serverTimestamp() });
         },
         watchAnnouncements(cb){
