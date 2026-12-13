@@ -133,8 +133,8 @@ module.exports = async (req, res) => {
 
     const name = firstName(details.name);
     const month = firstCaseMonth(sub.created || s.created || Math.floor(Date.now() / 1000));
-    const from = process.env.ZOHO_SMTP_USER;
-    const transport = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: from, pass: process.env.ZOHO_SMTP_PASS } });
+    const from = String(process.env.ZOHO_SMTP_USER).trim();
+    const transport = nodemailer.createTransport({ host: 'smtp.zoho.com', port: 465, secure: true, auth: { user: from, pass: String(process.env.ZOHO_SMTP_PASS).replace(/\s+/g, '') } });
     try {
       await transport.sendMail({
         from: '"Fiona" <' + from + '>',
