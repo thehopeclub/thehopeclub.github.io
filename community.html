@@ -69,6 +69,7 @@
   .dhead{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-bottom:1px solid var(--line-soft);padding-top:max(.9rem,env(safe-area-inset-top))}
   .dlogo{display:block;flex:none;height:48px;aspect-ratio:700/645;background:url('logo-mystery-of-jesus.png') center/contain no-repeat}
   .dhead b{font-weight:400;font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);line-height:1.45}
+  .unread{margin-left:auto;flex:none;background:var(--ink);color:#fff;min-width:1.4rem;height:1.4rem;padding:0 .4rem;border-radius:999px;display:inline-grid;place-items:center;font-size:.7rem;letter-spacing:0}
   .rooms-h{padding:1rem 1rem .4rem;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint)}
   .room{display:flex;gap:.8rem;align-items:center;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:.7rem 1rem;cursor:pointer;font-family:inherit;color:var(--ink)}
   .room:hover{background:var(--paper-2)}
@@ -450,12 +451,40 @@
   /* ---------- rooms (a side column on computers, a drawer on phones) ---------- */
   function openDrawer(){ $('drawer').classList.add('open'); $('scrim').hidden = false; }
   function closeDrawer(){ $('drawer').classList.remove('open'); $('scrim').hidden = true; }
+  /* ---------- a small number beside each room: new messages since you last looked ---------- */
+  let unread = {}, bgStops = [];
+  function lastRead(r){
+    let v = null; try { v = localStorage.getItem('mjmcRead:' + me.uid + ':' + r); } catch(_) {}
+    if(v !== null) return Number(v);
+    let f = null; try { f = localStorage.getItem('mjmcFirst:' + me.uid); } catch(_) {}
+    if(f === null){ f = String(PREVIEW ? 0 : Date.now()); try { localStorage.setItem('mjmcFirst:' + me.uid, f); } catch(_) {} }
+    return Number(f);
+  }
+  function markRead(r){ try { localStorage.setItem('mjmcRead:' + me.uid + ':' + r, String(Date.now())); } catch(_) {} unread[r] = 0; paintBadges(); }
+  function paintBadges(){
+    renderRooms();
+    const total = Object.keys(unread).reduce((a, k) => a + (unread[k] || 0), 0);
+    try { if(total > 0 && navigator.setAppBadge) navigator.setAppBadge(total); else if(navigator.clearAppBadge) navigator.clearAppBadge(); } catch(_) {}
+  }
+  function startUnread(){
+    bgStops.forEach(f => { try { f(); } catch(_) {} }); bgStops = [];
+    ROOMS.forEach(r => {
+      bgStops.push(store.watchMessages(r.id, rows => {
+        if(r.id === room && !document.hidden){ markRead(r.id); return; }
+        const lr = lastRead(r.id);
+        unread[r.id] = rows.filter(m => m.authorUid !== me.uid && msOf(m.createdAt) > lr).length;
+        paintBadges();
+      }, 20));
+    });
+  }
+  document.addEventListener('visibilitychange', () => { if(!document.hidden && me.uid && store) markRead(room); });
   function renderRooms(){
     const list = $('roomList'); list.textContent = '';
     ROOMS.forEach(r => {
       const b = el('button', 'room' + (r.id === room ? ' on' : '')); b.type = 'button';
       b.appendChild(el('span', 'ri', r.icon));
       const t = el('span', 'rt'); t.appendChild(el('strong', null, r.name)); t.appendChild(el('small', null, r.blurb)); b.appendChild(t);
+      if(unread[r.id] > 0 && r.id !== room) b.appendChild(el('span', 'unread', unread[r.id] > 9 ? '9+' : String(unread[r.id])));
       b.addEventListener('click', () => { room = r.id; closeDrawer(); renderRooms(); openRoom(); });
       list.appendChild(b);
     });
@@ -549,7 +578,7 @@
     const r = ROOMS.find(x => x.id === room);
     $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
     $('msgText').placeholder = ''; $('msgText').value = ''; grow();
-    setupRuling(); updateSeal();
+    setupRuling(); updateSeal(); markRead(room);
     const readOnly = r.id === 'announcements' && !me.mod; $('composer').style.display = readOnly ? 'none' : ''; $('roBar').hidden = !readOnly;
     setReply(null); $('tray').hidden = true;
     if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
@@ -693,7 +722,7 @@
   function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
     if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); });
     if(unsubRulings) unsubRulings(); unsubRulings = store.watchRulings(onRulings);
-    if(unsubOpen) unsubOpen(); unsubOpen = store.watchCaseOpen(open => { if(open && !caseOpen) openedAt = Date.now(); caseOpen = open; if(members.size) updateMembers(lastMemberRows); }); openRoom(); }
+    if(unsubOpen) unsubOpen(); unsubOpen = store.watchCaseOpen(open => { if(open && !caseOpen) openedAt = Date.now(); caseOpen = open; if(members.size) updateMembers(lastMemberRows); }); openRoom(); startUnread(); }
 
   /* ---------- preview (sample messages, no sign-in, nothing saved; only when opened from a computer with ?preview=1) ---------- */
   if(PREVIEW){
@@ -865,14 +894,14 @@
         .then(r => r.ok ? r.json() : null).then(j => { if(j && typeof j.count === 'number') setCount(j.count); }).catch(() => {});
       me = { uid:user.uid, name:user.displayName || 'Investigator', mod:!!info.mod, title:info.title || '' };
       store = {
-        watchMessages(r, cb){
+        watchMessages(r, cb, lim){
           const col = F.collection(db, 'community_rooms', r, 'messages');
           if(r === 'verdict' && !me.mod){
             // members only ever read their own findings until a moderator rules; then the whole room opens
             let stop = () => {}, cur = null;
             const mode = (open) => {
               stop(); verdictOpen = open; updateSeal();
-              const q = open ? F.query(col, F.orderBy('createdAt', 'desc'), F.limit(80)) : F.query(col, F.where('authorUid', '==', me.uid));
+              const q = open ? F.query(col, F.orderBy('createdAt', 'desc'), F.limit(lim || 80)) : F.query(col, F.where('authorUid', '==', me.uid));
               stop = F.onSnapshot(q, (snap) => {
                 const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' }))));
                 if(open) rows.reverse(); else rows.sort((a, b) => msOf(a.createdAt) - msOf(b.createdAt));
@@ -884,7 +913,7 @@
               (err) => { console.error(err); if(cur !== false){ cur = false; mode(false); } });
             return () => { stop(); unOpen(); };
           }
-          return F.onSnapshot(F.query(col, F.orderBy('createdAt', 'desc'), F.limit(80)),
+          return F.onSnapshot(F.query(col, F.orderBy('createdAt', 'desc'), F.limit(lim || 80)),
             (snap) => { const rows = []; snap.forEach(d => rows.push(Object.assign({ id:d.id }, d.data({ serverTimestamps:'estimate' })))); rows.reverse(); cb(rows); },
             (err) => { console.error(err); cb([]); });
         },
