@@ -141,7 +141,7 @@ module.exports = async (req, res) => {
         to: testTo || email,
         bcc: testTo ? undefined : (process.env.WELCOME_COPY_TO || from),
         replyTo: from,
-        subject: (testTo ? '[TEST] ' : '') + 'Welcome to The Mystery of Jesus Mail Club' + (name ? ', ' + name : '') + ' 🔎',
+        subject: (testTo ? '[TEST] ' : '') + 'Welcome to The Mystery of Jesus Mail Club' + (name ? ', ' + name : ''),
         text: welcomeText(name, month),
       });
     } catch (err) {
