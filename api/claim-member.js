@@ -9,6 +9,7 @@
 //   FIREBASE_SERVICE_ACCOUNT  or the raw JSON as one string (fallback)
 //   STRIPE_READ_KEY           a restricted Stripe key: read on Customers and Subscriptions only
 //   COMMUNITY_MODS            "email|Title,email|" moderators; a blank title means no badge, e.g. "a@x.com|,b@y.com|Deputy Investigator"
+//   COMMUNITY_MODS_MORE       same format, for adding more moderators later without touching the first list
 //   COMMUNITY_EXTRA_MEMBERS   optional, "email,email" for members Stripe can't see (e.g. prepaid)
 
 const admin = require('firebase-admin');
@@ -22,7 +23,8 @@ function list(name) {
 
 function modsMap() {
   const out = {};
-  for (const entry of list('COMMUNITY_MODS')) {
+  // COMMUNITY_MODS_MORE lets you add a moderator without retyping the first list
+  for (const entry of [...list('COMMUNITY_MODS'), ...list('COMMUNITY_MODS_MORE')]) {
     const [email, title] = entry.split('|');
     // "email|Title" shows that title; "email|" (or just "email") is a moderator with no badge
     if (email) out[email.trim().toLowerCase()] = (title || '').trim();
