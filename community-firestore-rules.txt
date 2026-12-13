@@ -23,7 +23,8 @@ service cloud.firestore {
       allow read: if isMember() && (roomId != 'verdict' || isMod() || resource.data.authorUid == request.auth.uid
         || exists(/databases/$(database)/documents/community_cases/$(string(request.time.year() * 100 + request.time.month()))));
       allow create: if isMember() && goodAuthor()
-        && roomId in ['roll-call', 'deliberation', 'bench', 'verdict', 'prayer', 'break-room']
+        && roomId in ['announcements', 'roll-call', 'deliberation', 'bench', 'verdict', 'prayer', 'break-room']
+        && (roomId != 'announcements' || isMod())
         && request.resource.data.body is string
         && request.resource.data.body.size() <= 2000
         && request.resource.data.body.size() > 0

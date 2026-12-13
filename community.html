@@ -326,6 +326,7 @@
       <button class="btn small" id="rulingBtn" type="button" hidden aria-label="Rule on the case" style="flex:none;padding:.5rem .8rem;margin-left:auto">⚖️ Rule</button>
     </div>
     <div class="stream" id="stream" role="log" aria-live="polite"></div>
+    <div class="replybar" id="roBar" hidden>📢 Only moderators can post in Announcements. You can react to any message.</div>
     <div class="replybar" id="sealBar" hidden>🔒 Your findings are sealed. Only you and the moderators can read them until the case is ruled on.</div>
     <div class="replybar" id="replyBar" hidden></div>
     <div class="tray" id="mentionBar" hidden></div>
@@ -343,10 +344,11 @@
 
 <script type="module">
   const ROOMS = [
+    { id:'announcements', icon:'\uD83D\uDCE2', name:'Announcements', blurb:'News from the moderators.', long:'Updates and news from the moderators. Only moderators can post here, but everyone can react.', prompt:'' },
     { id:'roll-call',     icon:'\uD83D\uDC4B', name:'Roll Call',            blurb:'Introduce yourself.',               long:'Say hello. Share your first name, where you are, and what brought you here.', prompt:'Hi, I’m… and I joined because…' },
     { id:'deliberation',  icon:'\uD83D\uDCAD', name:'Case Room',        blurb:'Work through the clues.',                  long:'Share the clues and verses you found, piece together the evidence, and talk it through kindly.', prompt:'What did you find in this month’s case?' },
     { id:'bench',         icon:'\u2753', name:'Non-Emergency Line', blurb:'Ask a question.',                    long:'Questions about the case, the Bible, or the club. Anyone may answer.',           prompt:'What’s your question?' },
-    { id:'verdict',       icon:'\u2696\uFE0F', name:'Briefing Room',      blurb:'Present your findings.',          long:'When your investigation is complete, present your findings and final conclusion here.',             prompt:'My conclusion is…' },
+    { id:'verdict',       icon:'\u2696\uFE0F', name:'Verdict Room',        blurb:'Present your findings.',          long:'When your investigation is complete, present your findings and final conclusion here.',             prompt:'My conclusion is…' },
     { id:'prayer',        icon:'\uD83D\uDE4F', name:'Prayer Room',       blurb:'Prayer and encouragement.',          long:'Share a prayer request or encourage someone else.',                             prompt:'How can we pray for you?' },
     { id:'break-room',    icon:'\u2615', name:'Break Room',           blurb:'Just hang out.',                    long:'Take a break from the case. Get to know each other, talk about life, and make friends.', prompt:'' }
   ];
@@ -487,7 +489,7 @@
     mistrial: { icon:'❄️', title:'Cold Case', text:'The trail has gone cold and the investigators could not agree. The case is not closed. Watch for new clues from the moderators.', confetti:false }
   };
   let unsubRulings = null, unsubOpen = null, verdictOpen = false, rulingLines = [];
-  // one "open" flag per calendar month: when a moderator rules solved / not solved, that month's Briefing Room opens up
+  // one "open" flag per calendar month: when a moderator rules solved / not solved, that month's Verdict Room opens up
   function monthId(){ const d = new Date(); return String(d.getUTCFullYear() * 100 + d.getUTCMonth() + 1); }
   function updateSeal(){ $('sealBar').hidden = !(room === 'verdict' && !me.mod && !verdictOpen); }
   function showRuling(r){
@@ -496,7 +498,7 @@
     if(r.ruling === 'solved' && !me.mod){
       k = solvedOf(me.uid).includes(CASE.id)
         ? { icon:'🔍', title:'You solved it!', text:'You cracked the case. Well done, investigator.', confetti:true }
-        : { icon:'🕵️', title:'Investigators are still working on this case.', text:'Yours isn' + String.fromCharCode(8217) + 't over. Keep investigating and post your findings in the Briefing Room before the month ends.', confetti:false };
+        : { icon:'🕵️', title:'Investigators are still working on this case.', text:'Yours isn' + String.fromCharCode(8217) + 't over. Keep investigating and post your findings in the Verdict Room before the month ends.', confetti:false };
     }
     const p = $('promo'); p.textContent = '';
     // say which case it is, so people know exactly what was ruled on
@@ -533,7 +535,7 @@
     [['solved', 'Case Solved'], ['unsolved', 'Case Not Solved'], ['mistrial', 'Cold Case']].forEach(([k, label]) => {
       const x = el('button', 'btn', RULINGS[k].icon + ' ' + label); x.type = 'button';
       x.addEventListener('click', async () => {
-        const opens = (k === 'solved' || k === 'unsolved') ? ' This also opens the Briefing Room, so everyone can read each other' + String.fromCharCode(8217) + 's findings.' : '';
+        const opens = (k === 'solved' || k === 'unsolved') ? ' This also opens the Verdict Room, so everyone can read each other' + String.fromCharCode(8217) + 's findings.' : '';
         if(!confirm('Announce "' + label + '" to everyone?' + opens)) return;
         let ranked = 0; const to = {};
         if(k === 'solved') members.forEach(m => { if(Array.isArray(m.solved) && m.solved.includes(CASE.id)){ const base = (m.xp || 0) + PTS.solved * m.solved.filter(c => c !== CASE.id).length; const nt = tierFor(base + PTS.solved).n; if(nt > tierFor(base).n){ ranked++; to[nt] = (to[nt] || 0) + 1; } } });
@@ -548,6 +550,7 @@
     $('roomTitle').textContent = r.name; $('roomSub').textContent = r.long; $('roomIcon').textContent = r.icon;
     $('msgText').placeholder = ''; $('msgText').value = ''; grow();
     setupRuling(); updateSeal();
+    const readOnly = r.id === 'announcements' && !me.mod; $('composer').style.display = readOnly ? 'none' : ''; $('roBar').hidden = !readOnly;
     setReply(null); $('tray').hidden = true;
     if(unsubMsgs){ unsubMsgs(); unsubMsgs = null; }
     stops.forEach(f => f()); stops = [];
@@ -622,7 +625,7 @@
     const acts = el('div', 'acts');
     const rp = el('button', 'linkbtn', 'Reply'); rp.type = 'button';
     rp.addEventListener('click', () => setReply({ id:m.id, name:m.authorName || 'Investigator', snippet:(m.body || '').slice(0, 100) }));
-    acts.appendChild(rp);
+    if(!(room === 'announcements' && !me.mod)) acts.appendChild(rp);
     if(!own){
       const rt = el('button', 'linkbtn', 'Report'); rt.type = 'button';
       rt.addEventListener('click', async () => { try { await store.report(room, m.id); rt.textContent = 'Reported'; rt.disabled = true; toast('Thanks. A moderator will take a look.'); } catch(e){ toast('Could not send the report.'); } });
