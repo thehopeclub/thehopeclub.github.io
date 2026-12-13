@@ -1,8 +1,9 @@
 {
   "name": "mystery-of-jesus-mail-club-site",
   "private": true,
-  "description": "Static site plus one serverless function for the members-only community.",
+  "description": "Static site plus serverless functions for the members-only community and the automatic welcome email.",
   "dependencies": {
-    "firebase-admin": "^13.0.0"
+    "firebase-admin": "^13.0.0",
+    "nodemailer": "^6.9.16"
   }
 }
