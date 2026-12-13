@@ -75,7 +75,7 @@ Your private investigator community is open now:
 2. Type the email you joined with.
 3. Tap "Forgot your password?" and choose a password from the email we send.
 
-Take some time to look around and get familiar with the different rooms. Start in the Roll Call room and say hello. Tell us your first name and what brought you here. There are other members in there already, and there are two moderators, myself and another member. If you have any questions, we'll be happy to answer them.
+Take some time to look around and get familiar with the different rooms. Start in the Roll Call room and say hello. Tell us your first name and what brought you here. There are other members in there already, and there are three moderators. If you have any questions, we'll be happy to answer them.
 
 A quick heads up: I'll be updating the community as we go, so things will change from time to time.
 
