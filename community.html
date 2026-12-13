@@ -69,6 +69,9 @@
   .dhead{display:flex;align-items:center;gap:.8rem;padding:.9rem 1rem;border-bottom:1px solid var(--line-soft);padding-top:max(.9rem,env(safe-area-inset-top))}
   .dlogo{display:block;flex:none;height:48px;aspect-ratio:700/645;background:url('logo-mystery-of-jesus.png') center/contain no-repeat}
   .dhead b{font-weight:400;font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);line-height:1.45}
+  .notifprompt{position:fixed;left:50%;transform:translateX(-50%);bottom:5.5rem;z-index:70;width:min(92vw,400px);background:#fff;border:1px solid var(--line);box-shadow:0 12px 40px rgba(0,0,0,.28);padding:1rem}
+  .notifprompt p{margin:0 0 .8rem;font-size:.82rem;line-height:1.5;color:var(--ink)}
+  .npbtns{display:flex;gap:.5rem}
   .unread{margin-left:auto;flex:none;background:var(--ink);color:#fff;min-width:1.4rem;height:1.4rem;padding:0 .4rem;border-radius:999px;display:inline-grid;place-items:center;font-size:.7rem;letter-spacing:0}
   .rooms-h{padding:1rem 1rem .4rem;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint)}
   .room{display:flex;gap:.8rem;align-items:center;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:.7rem 1rem;cursor:pointer;font-family:inherit;color:var(--ink)}
@@ -341,6 +344,10 @@
 </div>
 <div class="promo" id="promo" hidden></div>
 <div class="promo" id="rulingBox" hidden><div class="promo-card"><h2>Rule on this case</h2><p>Everyone in the community will see your ruling.</p><div id="rulingChoices" style="display:grid;gap:.5rem;margin-top:1rem"></div><button class="btn ghost small" id="rulingCancel" type="button" style="margin-top:.8rem">Cancel</button></div></div>
+<div class="notifprompt" id="notifPrompt" hidden role="dialog" aria-label="Notifications">
+  <p><b>🔔 Stay in the loop?</b><br>Get notified about news from the club and when someone replies to you. You can turn it off any time in the menu.</p>
+  <div class="npbtns"><button class="btn small" id="npYes" type="button">Turn on</button><button class="btn ghost small" id="npNo" type="button">Not now</button></div>
+</div>
 <div class="toast" id="toast" hidden role="status"></div>
 
 <script type="module">
@@ -867,6 +874,14 @@
       const call = async (body) => fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await user.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify(body) });
       const tokenNow = async () => { const M = await import(G + 'firebase-messaging.js'); const reg = await navigator.serviceWorker.ready; return M.getToken(M.getMessaging(app), { vapidKey:VAPID_KEY, serviceWorkerRegistration:reg }); };
       paint();
+      // the first time someone opens the app on this device, ask once (a tap on Turn on is what lets the phone show its own Allow question)
+      let asked = ''; try { asked = localStorage.getItem('mjmcAsked:' + user.uid) || ''; } catch(_) {}
+      if(!asked && Notification.permission === 'default' && !on()){
+        const np = $('notifPrompt'), done = () => { try { localStorage.setItem('mjmcAsked:' + user.uid, '1'); } catch(_) {} np.hidden = true; };
+        setTimeout(() => { np.hidden = false; }, 4000);
+        $('npYes').onclick = () => { done(); btn.click(); };
+        $('npNo').onclick = done;
+      }
       btn.onclick = async () => {
         btn.disabled = true; msg.textContent = '';
         try {
