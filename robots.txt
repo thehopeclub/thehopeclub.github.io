@@ -1,0 +1,8 @@
+# Search and AI answer engines are welcome: the club wants to be found and quoted.
+# Members-only and utility pages already carry their own noindex tag, so they are
+# not blocked here (a blocked page cannot show Google its noindex).
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://mysteryofjesusmailclub.com/sitemap.xml
