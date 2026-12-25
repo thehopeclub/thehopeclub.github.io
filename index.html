@@ -686,6 +686,82 @@
   .menu2[hidden]{display:none}
   .menu2 a{display:block;padding:.85rem 1.3rem;font-family:var(--font-type);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
   .menu2 a:hover{background:var(--paper-2)}
+
+  /* ---------- longer page (KA 2026-12-25): case, evidence, method, case photos, the claim, the ask ---------- */
+  .q-head .eyebrow{display:flex;align-items:center;gap:.9rem;white-space:nowrap}
+  .q-head .eyebrow::before{content:"";width:26px;height:1px;background:currentColor}
+  .q-head h2{font-size:clamp(2rem,4.2vw,3.1rem);line-height:1.08;margin-top:1.1rem}
+  .q-head h2 em{font-style:italic;color:var(--gold)}
+  .flip{display:inline-flex;gap:4px}
+  .flip b{position:relative;width:30px;height:40px;border-radius:3px;display:flex;align-items:center;justify-content:center;
+    font-family:"Courier Prime","Courier New",monospace;font-weight:700;font-size:26px;line-height:1;color:#F4F1EA;
+    background:linear-gradient(#262019 50%,#14110E 50%);box-shadow:0 10px 18px -12px rgba(0,0,0,.6)}
+  .flip b::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(250,248,243,.2)}
+  .ink-section .flip b{background:linear-gradient(#2E2823 50%,#221D19 50%)}
+
+  .case-open .wrap{display:grid;grid-template-columns:5fr 6fr;gap:clamp(2rem,6vw,6rem);align-items:end}
+  .case-open .lead{font-size:clamp(1.15rem,1.7vw,1.4rem);line-height:1.6;color:var(--ink-soft);max-width:34ch}
+  .case-open .ask{margin-top:1.2rem;color:var(--ink);font-size:clamp(1rem,1.3vw,1.1rem)}
+
+  .evidence .q-head{display:flex;justify-content:space-between;align-items:end;gap:2rem;flex-wrap:wrap;margin-bottom:clamp(2.2rem,4vw,3.4rem)}
+  .evidence .q-head p{color:var(--ink-soft);max-width:30ch;font-size:1rem}
+  .exhibits{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .exhibits li{display:grid;grid-template-columns:110px 1fr auto;align-items:center;gap:1.4rem;padding:1.6rem 0;border-bottom:1px solid var(--line)}
+  .exhibits .t{font-size:clamp(1.25rem,2.1vw,1.7rem);line-height:1.25}
+  .exhibits .x{font-size:.68rem;letter-spacing:.24em;text-transform:uppercase;color:var(--ink-faint)}
+
+  .method .wrap{display:grid;grid-template-columns:5fr 7fr;gap:clamp(2rem,6vw,6rem)}
+  .method .intro{color:var(--ink-soft);margin-top:1.4rem;max-width:34ch;line-height:1.65}
+  .steps{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .steps li{display:grid;grid-template-columns:56px 1fr;gap:1rem;padding:1.35rem 0;border-bottom:1px solid var(--line)}
+  .steps .n{font-size:.72rem;letter-spacing:.2em;color:var(--ink-faint);padding-top:.4rem}
+  .steps .s{font-size:clamp(1.15rem,1.8vw,1.45rem);line-height:1.3}
+  .steps .s small{display:block;font-size:.95rem;line-height:1.6;color:var(--ink-soft);margin-top:.5rem}
+
+  /* case file photos: add a <figure> per photo, newest case last. Hidden until the first photo is in. */
+  .casefiles .q-head{margin-bottom:clamp(1.8rem,3.4vw,2.6rem)}
+  .film{display:flex;gap:clamp(.8rem,1.6vw,1.2rem);overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:1rem;
+    margin-inline:calc(-1*var(--gutter));padding-inline:var(--gutter);scrollbar-width:thin}
+  .film figure{flex:0 0 clamp(230px,28vw,340px);margin:0;scroll-snap-align:start}
+  .film img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:2px;box-shadow:0 22px 40px -26px rgba(20,16,13,.6)}
+  .film figcaption{margin-top:.8rem;font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-faint)}
+
+  .newsletter{background:var(--paper-2)}
+
+  .claim{text-align:center}
+  .claim .eyebrow{display:inline-flex;align-items:center;gap:.9rem}
+  .claim .eyebrow::before,.claim .eyebrow::after{content:"";width:26px;height:1px;background:currentColor}
+  .claim-rec{display:grid;grid-template-columns:1fr 1fr;max-width:760px;margin:2.2rem auto 2.6rem;border-block:1px solid var(--line)}
+  .claim-rec div{padding:1.1rem 1rem;text-align:left}
+  .claim-rec div+div{border-left:1px solid var(--line)}
+  .claim-rec dt{font-size:.64rem;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:.45rem}
+  .claim-rec dd{margin:0;font-size:clamp(1.05rem,1.7vw,1.3rem);color:var(--ink)}
+  .claim blockquote{margin:0 auto;max-width:24ch;font-size:clamp(2rem,4.6vw,3.4rem);line-height:1.14;text-wrap:balance}
+  .claim blockquote em{font-style:italic;color:var(--gold)}
+  .claim .stamp-status{display:inline-block;margin-top:2.6rem;padding:.55em 1.1em;border:1.5px solid currentColor;color:var(--ink);
+    font-size:.74rem;letter-spacing:.3em;text-transform:uppercase;transform:rotate(-4deg);opacity:.85}
+
+  .ask-final{text-align:center;padding-block:clamp(4.5rem,10vw,8rem)}
+  .ask-final .eyebrow{display:inline-flex;align-items:center;gap:.9rem}
+  .ask-final .eyebrow::before{content:"";width:26px;height:1px;background:currentColor}
+  .ask-final h2{font-size:clamp(2.3rem,5.4vw,3.8rem);line-height:1.06;margin:1.2rem auto 1rem}
+  .ask-final h2 em{font-style:italic;color:var(--gold)}
+  .ask-final .tl{color:var(--ink-soft);margin-bottom:2.4rem}
+  .price-flip{display:flex;justify-content:center;align-items:center;gap:1rem;margin-bottom:2.2rem}
+  .price-flip .flip b{width:46px;height:62px;font-size:42px}
+  .price-flip span{text-align:left;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);line-height:1.7}
+  .ask-final .btn{font-size:.82rem;padding:1.1em 2.2em}
+
+  .foot-links{display:flex;gap:1.6rem;align-items:center}
+  .foot-links a{text-decoration:none}
+
+  @media (max-width:820px){
+    .case-open .wrap,.method .wrap{grid-template-columns:1fr;align-items:start}
+    .exhibits li{grid-template-columns:auto 1fr;gap:1rem}
+    .exhibits .x{display:none}
+    .claim-rec{grid-template-columns:1fr}
+    .claim-rec div+div{border-left:0;border-top:1px solid var(--line)}
+  }
 </style>
 
 <div id="stage-host"></div>
@@ -963,13 +1039,103 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
     </ul>
   </section>
 
-  <!-- JOHN 14:6 — the one area -->
-
-  <section class="ink-section torn-cream torn-b-cream final">
+  <!-- CASE 001 -->
+  <section class="case-open">
     <div class="wrap reveal">
-      <p class="eyebrow" style="margin-bottom:1.4rem">John 14:6 ESV</p>
-      <h2>&ldquo;I am <em>the way, and the truth, and the life</em>. No one comes to the Father except through me.&rdquo;</h2>
-      <div style="margin-top:2rem"><a class="btn" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a></div>
+      <div class="q-head">
+        <p class="eyebrow">Case 001 &middot; January 2027</p>
+        <h2>Who Is <em>Jesus?</em></h2>
+      </div>
+      <div>
+        <p class="lead">This January, you will be assigned a mystery that has been discussed for centuries.</p>
+        <p class="ask">Are you ready to take on the case?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSIDE THE ENVELOPE -->
+  <section class="ink-section torn-cream torn-b-cream evidence">
+    <div class="wrap reveal">
+      <div class="q-head">
+        <div><p class="eyebrow">Inside the Envelope</p><h2>Three Pieces of <em>Evidence</em></h2></div>
+        <p>Delivered straight to your mailbox, once a month.</p>
+      </div>
+      <ul class="exhibits">
+        <li><span class="flip"><b>0</b><b>1</b></span><span class="t">An Investigation Letter</span><span class="x">Exhibit A</span></li>
+        <li><span class="flip"><b>0</b><b>2</b></span><span class="t">An Archived Newspaper</span><span class="x">Exhibit B</span></li>
+        <li><span class="flip"><b>0</b><b>3</b></span><span class="t">Confidential Interview Notes</span><span class="x">Exhibit C</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- THE METHOD -->
+  <section class="method">
+    <div class="wrap reveal">
+      <div class="q-head">
+        <p class="eyebrow">The Method</p>
+        <h2>How the Investigation <em>Works</em></h2>
+        <p class="intro">Your mission is to examine the evidence, uncover hidden clues, and search your Bible for the truth.</p>
+      </div>
+      <ol class="steps">
+        <li><span class="n">01</span><span class="s">Examine the Evidence</span></li>
+        <li><span class="n">02</span><span class="s">Uncover Hidden Clues</span></li>
+        <li><span class="n">03</span><span class="s">Search Your Bible</span></li>
+        <li><span class="n">04</span><span class="s">Submit Your Final Verdict<small>Once your investigation is complete, submit your final verdict in our private investigator community.</small></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- CASE FILE PHOTOS: hidden until the first photo is in. Put photos in assets/cases/ (webp, 4:5, under 300 KB),
+       add one <figure> each, then remove the word hidden. -->
+  <section class="casefiles" id="case-files" hidden>
+    <div class="wrap reveal">
+      <div class="q-head">
+        <p class="eyebrow">From the Case Files</p>
+        <h2>Case 001, <em>Up Close</em></h2>
+      </div>
+      <div class="film">
+        <!-- <figure><img src="assets/cases/001-letter.webp" alt="The Case 001 investigation letter" loading="lazy"><figcaption>Case 001 &middot; The Letter</figcaption></figure> -->
+      </div>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER -->
+<section class="newsletter reveal" id="newsletter">
+  <div class="wrap"><div class="nl-inner">
+    <h2>Stay in the Loop, <em>Investigator!</em></h2>
+    <p class="nl-sub">Sign up for our free newsletter to receive confidential updates, upcoming case announcements, exclusive sneak peeks, and important news from The Mystery of Jesus Mail Club.</p>
+    <p class="nl-sub"><strong>Don&rsquo;t miss your next assignment.</strong></p>
+    <form class="nl-form" id="newsletterForm" autocomplete="off">
+      <input type="text" id="nlName" class="nl-input" placeholder="First name" aria-label="First name" maxlength="60" autocomplete="given-name" required>
+      <input type="email" id="nlEmail" class="nl-input" placeholder="you@email.com" aria-label="Email address" autocomplete="email" required>
+      <input class="hp-field" type="text" id="nlCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="btn" id="nlBtn">Join the Newsletter</button>
+    </form>
+    <p class="nl-msg" id="nlMsg" role="status"></p>
+  </div></div>
+</section>
+
+  <!-- THE CLAIM: John 14:6, filed as the claim under investigation -->
+  <section class="ink-section torn-cream torn-b-cream claim">
+    <div class="wrap reveal">
+      <p class="eyebrow">The Claim on File</p>
+      <dl class="claim-rec">
+        <div><dt>Claimant</dt><dd>Jesus Christ of Nazareth</dd></div>
+        <div><dt>Source</dt><dd>John 14:6 ESV</dd></div>
+      </dl>
+      <blockquote>&ldquo;I am <em>the way, and the truth, and the life</em>. No one comes to the Father except through me.&rdquo;</blockquote>
+      <span class="stamp-status">Under Investigation</span>
+    </div>
+  </section>
+
+  <!-- THE ASK: the page ends here -->
+  <section class="ask-final" id="join">
+    <div class="wrap reveal">
+      <p class="eyebrow">Become an Investigator</p>
+      <h2>Your Next Mission <em>Awaits</em></h2>
+      <p class="tl">Investigate the scriptures. Uncover the truth.</p>
+      <div class="price-flip"><span class="flip" aria-label="$10"><b>$</b><b>1</b><b>0</b></span><span>A month<br>Cancel anytime</span></div>
+      <a class="btn" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
     </div>
   </section>
 
@@ -1335,21 +1501,7 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
   </div>
 </div>
 
-<!-- NEWSLETTER -->
-<section class="newsletter wrap reveal" id="newsletter">
-  <div class="nl-inner">
-    <h2>Stay in the Loop, <em>Investigator!</em></h2>
-    <p class="nl-sub">Sign up for our free newsletter to receive confidential updates, upcoming case announcements, exclusive sneak peeks, and important news from The Mystery of Jesus Mail Club.</p>
-    <p class="nl-sub"><strong>Don&rsquo;t miss your next assignment.</strong></p>
-    <form class="nl-form" id="newsletterForm" autocomplete="off">
-      <input type="text" id="nlName" class="nl-input" placeholder="First name" aria-label="First name" maxlength="60" autocomplete="given-name" required>
-      <input type="email" id="nlEmail" class="nl-input" placeholder="you@email.com" aria-label="Email address" autocomplete="email" required>
-      <input class="hp-field" type="text" id="nlCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button type="submit" class="btn" id="nlBtn">Join the Newsletter</button>
-    </form>
-    <p class="nl-msg" id="nlMsg" role="status"></p>
-  </div>
-</section>
+
 <script>
   /* QR-code link: mysteryofjesusmailclub.com/#newsletter lands on the sign-up box,
      re-scrolling after reviews load so the page doesn't shift away from it */
