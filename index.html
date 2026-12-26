@@ -1641,7 +1641,11 @@ function update(){
     s=Math.exp(Math.log(S)*e);R=D.r*s;cx=lerp(D.x,LC.x,m);cy=lerp(D.y,LC.y,m);
     board.style.transform='translate('+(cx-D.x)+'px,'+(cy-D.y)+'px) scale('+s+')';
     board.style.transformOrigin=D.x-board.offsetLeft+'px '+(D.y-board.offsetTop)+'px';
-    board.style.opacity=s<8?1:cl(1-(s-8)/22);
+    var bo=s<8?1:cl(1-(s-8)/22);board.style.opacity=bo;
+    // GPU redraw fix: at rest, drop the layer so Chrome repaints the tiles crisp (a 50x zoom left stale fragments on the way back up);
+    // fully zoomed through, stop painting the board at all
+    var rest=s<1.002;board.style.willChange=rest?'auto':'transform';if(rest)board.style.transform='none';
+    board.style.visibility=bo<=0?'hidden':'visible';
     seq.style.opacity=p<Z0?0:1;
   }
   // the end: the lens opens to the whole frame
