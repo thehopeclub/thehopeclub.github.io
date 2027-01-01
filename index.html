@@ -1749,9 +1749,10 @@ window.addEventListener('load',boot);
   const out = document.getElementById('nlMsg');
   const btn = document.getElementById('nlBtn');
   const hp = document.getElementById('nlCompany');
-  // The newsletter is sent from The Hope Club's LeadStack workspace, so every signup goes there too.
+  // Every signup also goes to The Mystery of Jesus Mail Club's own LeadStack account.
   // Where it came from rides along: a Times QR code can carry ?utm_source=times&utm_campaign=<place>.
-  const LEADSTACK_FORM = 'https://go.draftclicks.com/api/forms/onQEuK2lHY8v9sAO1QUS/submit';
+  const LEADSTACK_NEWSLETTER = 'https://go.draftclicks.com/api/forms/wg2QFkqwqjCOZSpJ4R2s/submit';
+  const LEADSTACK_PREORDER = 'https://go.draftclicks.com/api/forms/HTcqvqEz6xxW9YIXBUPz/submit'; // case pop-up, on the way to checkout
   const PREVIEW_ONLY = false;
   async function sendToLeadStack(n, v, src){
     if(PREVIEW_ONLY) return;
@@ -1760,7 +1761,7 @@ window.addEventListener('load',boot);
     [['utm_source','utmSource'],['utm_medium','utmMedium'],['utm_campaign','utmCampaign'],['utm_content','utmContent'],['utm_term','utmTerm']]
       .forEach(([k, key]) => { if(q.get(k)) attribution[key] = q.get(k); });
     if(src && !attribution.utmSource) attribution.utmSource = src;
-    const r = await fetch(LEADSTACK_FORM, { method:'POST', headers:{'Content-Type':'application/json'},
+    const r = await fetch(src ? LEADSTACK_PREORDER : LEADSTACK_NEWSLETTER, { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ values:{ name:n.slice(0,60), email:v.slice(0,200) }, attribution }) });
     if(!r.ok) throw new Error('LeadStack ' + r.status);
   }
