@@ -15,6 +15,10 @@ const crypto = require('crypto');
 const admin = require('firebase-admin');
 const nodemailer = require('nodemailer');
 
+// The one case that takes new members past the 21st, until Fiona says the envelopes are sent.
+// hope-club-os tools/stripe/mailer_sent.py fills in "sent" when she does. Don't edit it by hand.
+const OPEN_CASE = require('./_open-case.json');
+
 const DEFAULT_PRICE = 'price_1UjM4fQHf0sIlNuJ6IQLxz9u'; // $10 a month
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -50,11 +54,18 @@ function initFirebase() {
   admin.initializeApp({ credential: admin.credential.cert(account) });
 }
 
-// joined by the 21st (11:59 PM Eastern) = next month's case file; after the 21st = the month after next
-function firstCaseMonth(createdSec) {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', day: 'numeric', month: 'numeric' }).formatToParts(new Date(createdSec * 1000));
-  const day = Number(parts.find((p) => p.type === 'day').value), month = Number(parts.find((p) => p.type === 'month').value);
-  return MONTHS[(month - 1 + (day <= 21 ? 1 : 2)) % 12];
+// joined by the 21st (11:59 PM Eastern) = next month's case file; after the 21st = the month after next.
+// A case held open takes them instead, if they joined before it was sent (and before the next case's own cutoff).
+function firstCaseMonth(createdSec, open = OPEN_CASE) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(createdSec * 1000));
+  const get = (t) => Number(parts.find((p) => p.type === t).value);
+  const regular = get('year') * 12 + get('month') - 1 + (get('day') <= 21 ? 1 : 2); // months since year 0
+  if (open && open.case) {
+    const [y, m] = open.case.split('-').map(Number);
+    const held = y * 12 + m - 1;
+    if (regular === held + 1 && (!open.sent || createdSec * 1000 <= Date.parse(open.sent))) return MONTHS[held % 12];
+  }
+  return MONTHS[regular % 12];
 }
 
 function firstName(full) {
@@ -158,3 +169,4 @@ module.exports = async (req, res) => {
 
 // Stripe's signature is checked against the exact bytes it sent, so don't let Vercel re-parse the body
 module.exports.config = { api: { bodyParser: false } };
+module.exports.firstCaseMonth = firstCaseMonth; // for checks
