@@ -60,6 +60,7 @@
   <p class="fine">U.S. mailing only. By continuing, you agree to get emails from The Mystery of Jesus Mail Club. Unsubscribe anytime.</p>
 </main>
 
+<script src="email-check.js"></script>
 <script>
   var LEADSTACK = 'https://go.draftclicks.com/api/forms/HTcqvqEz6xxW9YIXBUPz/submit';
   function save(name, email){
@@ -70,21 +71,26 @@
     return fetch(LEADSTACK, { method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true,
       body: JSON.stringify({ values:{ name:name.slice(0,60), email:email.slice(0,200) }, attribution: attribution }) });
   }
-  document.getElementById('preForm').addEventListener('submit', async function(e){
+  document.getElementById('preForm').addEventListener('submit', function(e){
     e.preventDefault();
     var f = document.getElementById('preForm'), msg = document.getElementById('pMsg'), btn = document.getElementById('pBtn');
     var name = (document.getElementById('pFirst').value || '').trim(), email = (document.getElementById('pEmail').value || '').trim();
     msg.textContent = '';
     if(!name){ msg.textContent = 'Please enter your first name.'; return; }
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg.textContent = 'Please enter a valid email.'; return; }
-    btn.disabled = true; var label = btn.textContent; btn.textContent = 'One moment…';
-    // a filled hidden field is a bot: save nothing
-    if(!document.getElementById('pCompany').value){
-      try { await Promise.race([save(name, email).catch(function(){}), new Promise(function(r){ setTimeout(r, 3000); })]); } catch(_) {}
+    // they see the email in large type first; this runs once, after they say yes
+    async function go(email){
+      btn.disabled = true; var label = btn.textContent; btn.textContent = 'One moment…';
+      // a filled hidden field is a bot: save nothing
+      if(!document.getElementById('pCompany').value){
+        try { await Promise.race([save(name, email).catch(function(){}), new Promise(function(r){ setTimeout(r, 3000); })]); } catch(_) {}
+      }
+      var base = f.getAttribute('data-checkout');
+      window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email);
+      setTimeout(function(){ btn.disabled = false; btn.textContent = label; }, 4000);
     }
-    var base = f.getAttribute('data-checkout');
-    window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email);
-    setTimeout(function(){ btn.disabled = false; btn.textContent = label; }, 4000);
+    // if the check did not load, sign-up still works the way it always has
+    if(window.emailCheck) window.emailCheck(f, document.getElementById('pEmail'), go); else go(email);
   });
 </script>
 </body>

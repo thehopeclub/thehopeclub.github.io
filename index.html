@@ -1015,7 +1015,7 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
   <nav class="nav wrap">
     <a class="wordmark" href="#top"><span class="wm-img" role="img" aria-label="The Mystery of Jesus Mail Club"></span></a>
     <div class="nav-end">
-      <a class="btn small" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Join · $10</a>
+      <a class="btn small" href="preorder.html" data-modal="modal-case">Join · $10</a>
       <button class="burger2" id="burger2" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
       <div class="menu2" id="menu2" hidden>
         <a href="#" data-modal="modal-story">About</a>
@@ -1136,7 +1136,7 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
       <h2>Your Next Mission <em>Awaits</em></h2>
       <p class="tl">Investigate the scriptures. Uncover the truth.</p>
       <div class="price-flip"><span class="flip" aria-label="$10"><b>$</b><b>1</b><b>0</b></span><span>A month<br>Cancel anytime</span></div>
-      <a class="btn" href="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" target="_blank" rel="noopener">Become an Investigator</a>
+      <a class="btn" href="preorder.html" data-modal="modal-case">Become an Investigator</a>
     </div>
   </section>
 
@@ -1216,7 +1216,7 @@ nav.top{position:absolute;top:0;left:0;right:0;z-index:20;display:flex;justify-c
     <p class="case-lead">Your first case awaits.</p>
     <p>This January, you will be assigned a mystery that has been discussed for centuries: <strong>Who is Jesus?</strong></p>
     <p class="case-ask">Are you ready to take on the case?</p>
-    <form class="case-form" id="caseForm" data-checkout="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" novalidate>
+    <form class="case-form" id="caseForm" action="preorder.html" data-checkout="https://buy.stripe.com/aFa7sN82D2am7ALalC57W04" novalidate>
       <input type="text" id="cfFirst" placeholder="First name" aria-label="First name" maxlength="40" autocomplete="given-name" required>
       <input type="email" id="cfEmail" placeholder="you@email.com" aria-label="Email address" maxlength="200" autocomplete="email" required>
       <input class="hp-field" type="text" id="cfCompany" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -1736,6 +1736,7 @@ window.addEventListener('load',boot);
   </div>
 </footer>
 
+<script src="email-check.js"></script>
 <script type="module">
   /* newsletter signup → Firestore */
   import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
@@ -1779,7 +1780,7 @@ window.addEventListener('load',boot);
   // pop-up: save first name and email, then send them to checkout
   const caseForm = document.getElementById('caseForm');
   if(caseForm){
-    caseForm.addEventListener('submit', async (e) => {
+    caseForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const msg = document.getElementById('cfMsg'), go = document.getElementById('cfBtn');
       const f = (document.getElementById('cfFirst').value || '').trim();
@@ -1788,17 +1789,22 @@ window.addEventListener('load',boot);
       msg.textContent = '';
       if(!f){ msg.textContent = 'Please enter your first name.'; return; }
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ msg.textContent = 'Please enter a valid email.'; return; }
-      go.disabled = true; const label = go.textContent; go.textContent = 'One moment\u2026';
-      const full = f;
-      // a filled hidden field is a bot: send nobody anywhere
-      if(!(bot && bot.value)){
-        const saving = Promise.allSettled([saveToFirestore(f, v), sendToLeadStack(full, v, 'case-popup')]);
-        await Promise.race([saving, new Promise(r => setTimeout(r, 3000))]);
-      }
-      const base = caseForm.getAttribute('data-checkout');
-      if(PREVIEW_ONLY){ msg.style.color = '#48413A'; msg.textContent = 'Preview only: nothing was sent. This would open checkout.'; go.disabled = false; go.textContent = label; return; }
-      window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(v);
-      setTimeout(() => { go.disabled = false; go.textContent = label; }, 4000);
+      // they see the email in large type first; this runs once, after they say yes
+      const proceed = async (v) => {
+        go.disabled = true; const label = go.textContent; go.textContent = 'One moment\u2026';
+        const full = f;
+        // a filled hidden field is a bot: send nobody anywhere
+        if(!(bot && bot.value)){
+          const saving = Promise.allSettled([saveToFirestore(f, v), sendToLeadStack(full, v, 'case-popup')]);
+          await Promise.race([saving, new Promise(r => setTimeout(r, 3000))]);
+        }
+        const base = caseForm.getAttribute('data-checkout');
+        if(PREVIEW_ONLY){ msg.style.color = '#48413A'; msg.textContent = 'Preview only: nothing was sent. This would open checkout.'; go.disabled = false; go.textContent = label; return; }
+        window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(v);
+        setTimeout(() => { go.disabled = false; go.textContent = label; }, 4000);
+      };
+      // if the check did not load, sign-up still works the way it always has
+      if(window.emailCheck) window.emailCheck(caseForm, document.getElementById('cfEmail'), proceed); else proceed(v);
     });
   }
   if(form){
