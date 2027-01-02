@@ -87,7 +87,7 @@ module.exports = async (req, res) => {
       if (!targets.size) return res.status(200).json({ ok: true, sent: 0 });
 
       const from = String(m.authorName || 'Someone').slice(0, 40);
-      const snippet = text.length > 110 ? text.slice(0, 107) + '...' : text;
+      const snippet = /^\[gif:[A-Za-z0-9]{5,40}\]$/.test(text) ? 'Sent a GIF' : text.length > 110 ? text.slice(0, 107) + '...' : text;
       let sent = 0;
       for (const uid of targets) {
         const doc = await db.collection('push_tokens').doc(uid).get();

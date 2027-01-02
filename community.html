@@ -153,6 +153,18 @@
   .tray{display:flex;gap:.3rem;flex-wrap:wrap}
   #mentionBar button{font:inherit;font-size:.78rem;border:1px solid var(--line-soft);background:#fff;padding:.25rem .7rem;border-radius:999px;cursor:pointer}
   .tray button{border:1px solid var(--line-soft);background:var(--paper-2);border-radius:999px;font-size:1.2rem;cursor:pointer;padding:.1rem .55rem}
+  .gifbtn{font-size:.72rem;font-weight:700;letter-spacing:.04em}
+  .gifbox{border-top:1px solid var(--line-soft);background:#fff;padding:.6rem .8rem}
+  .gifbox[hidden]{display:none}
+  .gifbar{display:flex;gap:.5rem;align-items:center}
+  .gifbar input{font-size:16px !important;border-radius:20px !important;padding:.55em .95em !important}
+  .gifgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:.45rem;margin-top:.6rem;max-height:min(300px,38vh);overflow-y:auto}
+  .gifgrid button{border:0;padding:0;background:var(--paper-2);border-radius:8px;overflow:hidden;cursor:pointer;height:104px}
+  .gifgrid button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+  .gifgrid img{width:100%;height:100%;object-fit:cover;display:block}
+  .gifgrid p{grid-column:1/-1;margin:1rem 0;text-align:center;font-size:.85rem;color:var(--ink-soft)}
+  .gifby{margin:.45rem 0 0;font-size:.66rem;letter-spacing:.06em;color:var(--ink-soft);text-align:right}
+  .gif{display:block;height:180px;max-width:100%;border-radius:10px;margin:.15rem 0;object-fit:contain}
   .composer{display:flex;align-items:flex-end;gap:.45rem;padding:.55rem .7rem max(.9rem,env(safe-area-inset-bottom));border-top:1px solid var(--line-soft);background:#fff}
   .composer textarea{flex:1;min-width:0;font-family:inherit;font-size:16px;line-height:1.35;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:20px;padding:.6em .95em;max-height:140px;resize:none;overflow-y:auto}
   .sendbtn{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:var(--ink);color:#fff;display:grid;place-items:center;cursor:pointer}
@@ -200,7 +212,7 @@
   @media (min-width:881px){
     .scrim{display:none !important}
     .stream{padding:1rem max(1.2rem,calc((100% - 760px)/2)) 1.4rem}
-    .composer,.replybar,.photoprev,.tray{padding-left:max(.8rem,calc((100% - 760px)/2));padding-right:max(.8rem,calc((100% - 760px)/2))}
+    .composer,.replybar,.photoprev,.tray,.gifbox{padding-left:max(.8rem,calc((100% - 760px)/2));padding-right:max(.8rem,calc((100% - 760px)/2))}
   }
 </style>
 </head>
@@ -335,8 +347,17 @@
     <div class="replybar" id="replyBar" hidden></div>
     <div class="tray" id="mentionBar" hidden></div>
     <div class="tray" id="tray" hidden></div>
+    <div class="gifbox" id="gifBox" hidden>
+      <form class="gifbar" id="gifForm" autocomplete="off">
+        <input type="text" id="gifQ" maxlength="50" placeholder="Search GIFs" aria-label="Search GIFs" enterkeyhint="search">
+        <button class="iconbtn" id="gifClose" type="button" aria-label="Close GIFs">✕</button>
+      </form>
+      <div class="gifgrid" id="gifGrid" aria-live="polite"></div>
+      <p class="gifby">Powered by GIPHY</p>
+    </div>
     <form class="composer" id="composer" autocomplete="off">
       <button class="iconbtn" id="emojiBtn" type="button" aria-label="Emoji">😊</button>
+      <button class="iconbtn gifbtn" id="gifBtn" type="button" aria-label="Add a GIF" aria-expanded="false">GIF</button>
       <textarea id="msgText" rows="1" maxlength="2000" aria-label="Write a message"></textarea>
       <button class="sendbtn" id="sendBtn" type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
@@ -634,6 +655,12 @@
     return wrap;
   }
 
+  // A GIF is sent as a message that is only "[gif:ID]", so the database rules did not have to change.
+  const GIF = /^\[gif:([A-Za-z0-9]{5,40})\]$/;
+  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let gifUrl = (id) => STILL ? 'https://media.giphy.com/media/' + id + '/200_s.gif' : 'https://i.giphy.com/media/' + id + '/200.webp';
+  const plain = (body) => GIF.test(body || '') ? 'GIF' : (body || '');
+
   // each person's name (and picture circle) has its own color, always the same one for the same person
   const NAME_HUES = [350, 18, 34, 96, 150, 174, 200, 222, 256, 282, 312, 332];
   function colorFor(uid){ let h = 0; String(uid || '').split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; }); return 'hsl(' + NAME_HUES[h % NAME_HUES.length] + ' 58% 36%)'; }
@@ -654,13 +681,19 @@
       q.addEventListener('click', () => { const t = document.getElementById('m-' + m.replyTo.id); if(t){ t.scrollIntoView({ block:'center', behavior:'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1400); } });
       bub.appendChild(q);
     }
-    if(m.body) bub.appendChild(el('div', 'txt', m.body));
+    const gif = GIF.exec(m.body || '');
+    if(gif){
+      const im = el('img', 'gif'); im.alt = 'GIF from ' + (m.authorName || 'Investigator'); im.src = gifUrl(gif[1]);
+      im.addEventListener('load', () => { const s = $('stream'); if(s.scrollHeight - s.scrollTop - s.clientHeight < 260) s.scrollTop = s.scrollHeight; });
+      im.addEventListener('error', () => im.replaceWith(el('div', 'txt', 'This GIF is no longer available.')));
+      bub.appendChild(im);
+    } else if(m.body) bub.appendChild(el('div', 'txt', m.body));
     if(room === 'verdict' && solvedOf(m.authorUid).includes(CASE.id)) bub.appendChild(el('div', 'stamp', '✓ ' + CASE.name + ' solved'));
     bub.appendChild(el('span', 'tm', clock(ms)));
     col.appendChild(reactionBar(['community_rooms', room, 'messages', m.id], stops));
     const acts = el('div', 'acts');
     const rp = el('button', 'linkbtn', 'Reply'); rp.type = 'button';
-    rp.addEventListener('click', () => setReply({ id:m.id, name:m.authorName || 'Investigator', snippet:(m.body || '').slice(0, 100) }));
+    rp.addEventListener('click', () => setReply({ id:m.id, name:m.authorName || 'Investigator', snippet:plain(m.body).slice(0, 100) }));
     if(!(room === 'announcements' && !me.mod)) acts.appendChild(rp);
     if(!own){
       const rt = el('button', 'linkbtn', 'Report'); rt.type = 'button';
@@ -693,7 +726,38 @@
     b.addEventListener('click', () => { const t = $('msgText'), a = t.selectionStart == null ? t.value.length : t.selectionStart, z = t.selectionEnd == null ? a : t.selectionEnd;
       t.value = t.value.slice(0, a) + e + t.value.slice(z); t.focus(); const c = a + e.length; t.setSelectionRange(c, c); grow(); });
     $('tray').appendChild(b); });
-  $('emojiBtn').addEventListener('click', () => { $('tray').hidden = !$('tray').hidden; });
+  $('emojiBtn').addEventListener('click', () => { closeGifs(); $('tray').hidden = !$('tray').hidden; });
+  /* ---------- GIFs ---------- */
+  let gifTurn = 0, gifTimer = null;
+  function closeGifs(){ $('gifBox').hidden = true; $('gifBtn').setAttribute('aria-expanded', 'false'); gifTurn++; clearTimeout(gifTimer); }
+  async function findGifs(){
+    const turn = ++gifTurn, grid = $('gifGrid'), say = (t) => { grid.textContent = ''; grid.appendChild(el('p', null, t)); };
+    say('Looking...');
+    try {
+      const list = await store.searchGifs($('gifQ').value.trim());
+      if(turn !== gifTurn) return;
+      if(!list.length){ say('Nothing found. Try another word.'); return; }
+      grid.textContent = '';
+      list.forEach(g => { const b = el('button'); b.type = 'button'; b.setAttribute('aria-label', 'Send: ' + g.title);
+        const im = el('img'); im.alt = ''; im.loading = 'lazy'; im.src = gifUrl(g.id); b.appendChild(im);
+        b.addEventListener('click', () => sendGif(g.id)); grid.appendChild(b); });
+    } catch(e){ if(turn === gifTurn) say(e.message === 'busy' ? 'Lots of GIF searching right now. Try again in a little while.' : e.message === 'not-configured' ? 'GIFs are not turned on yet.' : 'Could not load GIFs. Please try again.'); }
+  }
+  async function sendGif(id){
+    if(sending) return; sending = true;
+    try {
+      const newId = await store.addMessage(room, { body:'[gif:' + id + ']', replyTo });
+      if(newId && store.notify && replyTo) store.notify(room, newId).catch(() => {});
+      if(!me.mod) store.addPoint().catch(() => {});
+      closeGifs(); setReply(null); $('msgText').blur();
+      setTimeout(() => { const b = $('stream'); b.scrollTop = b.scrollHeight; }, 60);
+    } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
+    sending = false;
+  }
+  $('gifBtn').addEventListener('click', () => { if(!$('gifBox').hidden){ closeGifs(); return; } $('tray').hidden = true; $('gifBox').hidden = false; $('gifBtn').setAttribute('aria-expanded', 'true'); $('gifQ').value = ''; $('gifQ').focus(); findGifs(); });
+  $('gifClose').addEventListener('click', closeGifs);
+  $('gifForm').addEventListener('submit', e => { e.preventDefault(); clearTimeout(gifTimer); findGifs(); });
+  $('gifQ').addEventListener('input', () => { clearTimeout(gifTimer); gifTimer = setTimeout(findGifs, 700); });
   function grow(){ const t = $('msgText'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
   // typing @ offers the names of people in this conversation; tapping one fills it in
   function mentionNames(){ const seen = new Map(); (lastRows || []).forEach(m => { if(m.authorUid && m.authorUid !== me.uid && m.authorName) seen.set(m.authorUid, m.authorName); }); return Array.from(seen.values()); }
@@ -724,7 +788,7 @@
     } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
     sending = false; $('sendBtn').disabled = false;
   }
-  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); closeGifs(); } });
 
   function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
     if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); });
@@ -747,6 +811,9 @@
       ], 'deliberation':[ { id:'g', authorUid:'k', authorName:'Kerry-Ann', authorTitle:'Moderator', createdAt:now-5400e3, body:'Case 001 is open. What stood out to you in the interview notes?' } ],
       'bench':[], 'verdict':[], 'prayer':[ { id:'h', authorUid:'d', authorName:'Dana', createdAt:now-86400e3, body:'Please pray for my mom this week. Thank you.' } ]
     };
+    // stand-ins for real GIPHY results, so the preview works with no key
+    const SAMPLES = [['sample1','Amen','#141414','#D9AE62'],['sample2','Case Closed','#8C5E14','#FAF8F3'],['sample3','Praying for You','#22334d','#FAF8F3'],['sample4','Welcome, Investigator','#FAF8F3','#141414'],['sample5','Hallelujah','#D9AE62','#141414'],['sample6','I Found a Clue','#3a3a36','#FAF8F3']];
+    gifUrl = (id) => { const s = SAMPLES.find(x => x[0] === id) || SAMPLES[0]; return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200"><rect width="300" height="200" fill="' + s[2] + '"/><text x="150" y="110" text-anchor="middle" font-family="Courier New,monospace" font-weight="700" font-size="' + (s[1].length > 15 ? 21 : 30) + '" fill="' + s[3] + '">' + s[1] + '<animateTransform attributeName="transform" type="translate" values="0 0;0 -14;0 0" dur="1s" repeatCount="indefinite"/></text></svg>'); };
     const watchers = {}, reacts = {}, rl = {}; let memberRows = [{ uid:'f', name:'Fiona', solved:['001'], xp:70 }, { uid:'m', name:'Maria', solved:['001'], xp:12 }, { uid:'d', name:'Dana', solved:[], xp:6 }, { uid:'me', name:'You', solved:[], xp:9 }], memberCb = [];
     function push(r){ (watchers[r] || []).forEach(f => f((data[r] || []).slice())); }
     store = {
@@ -756,6 +823,7 @@
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
       async report(){},
+      async searchGifs(q){ const w = q.toLowerCase(); const hit = SAMPLES.filter(s => !w || s[1].toLowerCase().includes(w)); return hit.map(s => ({ id:s[0], title:s[1] })); },
       watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 20e3 }]); return () => {}; },
       async announce(){},
       watchRulings(cb){ cb([]); return () => {}; },
@@ -939,6 +1007,10 @@
         },
         async notify(r, id){
           await fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ action:'notify', room:r, id }) });
+        },
+        async searchGifs(q){
+          const r = await fetch('/api/gifs', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ q }) });
+          const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'server'); return j.gifs || [];
         },
         async deleteMessage(r, id){ await F.deleteDoc(F.doc(db, 'community_rooms', r, 'messages', id)); },
         async addPoint(){
