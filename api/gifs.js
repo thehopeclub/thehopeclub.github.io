@@ -4,7 +4,7 @@
 
 const admin = require('firebase-admin');
 
-const GIFS_FOR_ALL = false;           // testing: moderators only. Change here AND in community.html to open it to every member
+const GIFS_FOR_ALL = true;            // false = moderators only. Keep the same as community.html
 const RATING = 'g';
 const START = 'amen';                 // what shows before anyone types
 const KEEP_MS = 6 * 60 * 60 * 1000;   // remember a search for a while: the free key allows 100 an hour

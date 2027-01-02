@@ -728,7 +728,7 @@
     $('tray').appendChild(b); });
   $('emojiBtn').addEventListener('click', () => { closeGifs(); $('tray').hidden = !$('tray').hidden; });
   /* ---------- GIFs ---------- */
-  const GIFS_FOR_ALL = false;   // testing: only moderators can send GIFs. Change here AND in api/gifs.js to open it to every member
+  const GIFS_FOR_ALL = true;   // false = moderators only. Keep the same as api/gifs.js
   let gifTurn = 0, gifTimer = null;
   function closeGifs(){ $('gifBox').hidden = true; $('gifBtn').setAttribute('aria-expanded', 'false'); gifTurn++; clearTimeout(gifTimer); }
   async function findGifs(){
