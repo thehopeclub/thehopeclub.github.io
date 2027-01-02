@@ -4,6 +4,7 @@
 
 const admin = require('firebase-admin');
 
+const GIFS_FOR_ALL = false;           // testing: moderators only. Change here AND in community.html to open it to every member
 const RATING = 'g';
 const START = 'amen';                 // what shows before anyone types
 const KEEP_MS = 6 * 60 * 60 * 1000;   // remember a search for a while: the free key allows 100 an hour
@@ -32,7 +33,7 @@ module.exports = async (req, res) => {
     if (!idToken) return res.status(401).json({ error: 'no-token' });
     let who;
     try { who = await admin.auth().verifyIdToken(idToken); } catch (_) { return res.status(401).json({ error: 'bad-token' }); }
-    if (!who.member) return res.status(403).json({ error: 'not-a-member' });
+    if (!who.member || !(who.mod || GIFS_FOR_ALL)) return res.status(403).json({ error: 'not-allowed' });
 
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const q = String(body.q || '').trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 50) || START;

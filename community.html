@@ -728,6 +728,7 @@
     $('tray').appendChild(b); });
   $('emojiBtn').addEventListener('click', () => { closeGifs(); $('tray').hidden = !$('tray').hidden; });
   /* ---------- GIFs ---------- */
+  const GIFS_FOR_ALL = false;   // testing: only moderators can send GIFs. Change here AND in api/gifs.js to open it to every member
   let gifTurn = 0, gifTimer = null;
   function closeGifs(){ $('gifBox').hidden = true; $('gifBtn').setAttribute('aria-expanded', 'false'); gifTurn++; clearTimeout(gifTimer); }
   async function findGifs(){
@@ -790,7 +791,7 @@
   }
   document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); closeGifs(); } });
 
-  function startApp(){ show('vApp'); renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
+  function startApp(){ show('vApp'); $('gifBtn').style.display = (me.mod || GIFS_FOR_ALL) ? '' : 'none'; renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
     if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); });
     if(unsubRulings) unsubRulings(); unsubRulings = store.watchRulings(onRulings);
     if(unsubOpen) unsubOpen(); unsubOpen = store.watchCaseOpen(open => { if(open && !caseOpen) openedAt = Date.now(); caseOpen = open; if(members.size) updateMembers(lastMemberRows); }); openRoom(); startUnread(); }
