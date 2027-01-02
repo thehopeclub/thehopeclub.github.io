@@ -1736,6 +1736,7 @@ window.addEventListener('load',boot);
   </div>
 </footer>
 
+<script src="invite.js"></script>
 <script src="email-check.js"></script>
 <script type="module">
   /* newsletter signup → Firestore */
@@ -1762,6 +1763,7 @@ window.addEventListener('load',boot);
     [['utm_source','utmSource'],['utm_medium','utmMedium'],['utm_campaign','utmCampaign'],['utm_content','utmContent'],['utm_term','utmTerm']]
       .forEach(([k, key]) => { if(q.get(k)) attribution[key] = q.get(k); });
     if(src && !attribution.utmSource) attribution.utmSource = src;
+    if(window.invite) window.invite.tag(attribution); // came in on a personal link
     const r = await fetch(src ? LEADSTACK_PREORDER : LEADSTACK_NEWSLETTER, { method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ values:{ name:n.slice(0,60), email:v.slice(0,200) }, attribution }) });
     if(!r.ok) throw new Error('LeadStack ' + r.status);
@@ -1800,7 +1802,8 @@ window.addEventListener('load',boot);
         }
         const base = caseForm.getAttribute('data-checkout');
         if(PREVIEW_ONLY){ msg.style.color = '#48413A'; msg.textContent = 'Preview only: nothing was sent. This would open checkout.'; go.disabled = false; go.textContent = label; return; }
-        window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(v);
+        const to = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(v);
+        window.location.href = window.invite ? window.invite.checkout(to) : to;
         setTimeout(() => { go.disabled = false; go.textContent = label; }, 4000);
       };
       // if the check did not load, sign-up still works the way it always has

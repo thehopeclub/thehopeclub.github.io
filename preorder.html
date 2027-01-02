@@ -60,6 +60,7 @@
   <p class="fine">U.S. mailing only. By continuing, you agree to get emails from The Mystery of Jesus Mail Club. Unsubscribe anytime.</p>
 </main>
 
+<script src="invite.js"></script>
 <script src="email-check.js"></script>
 <script>
   var LEADSTACK = 'https://go.draftclicks.com/api/forms/HTcqvqEz6xxW9YIXBUPz/submit';
@@ -68,6 +69,7 @@
     var attribution = { landingPage: location.href, referrer: document.referrer || null, utmSource: q.get('utm_source') || 'preorder' };
     if(q.get('utm_medium')) attribution.utmMedium = q.get('utm_medium');
     if(q.get('utm_campaign')) attribution.utmCampaign = q.get('utm_campaign');
+    if(window.invite) window.invite.tag(attribution);
     return fetch(LEADSTACK, { method:'POST', headers:{'Content-Type':'application/json'}, keepalive:true,
       body: JSON.stringify({ values:{ name:name.slice(0,60), email:email.slice(0,200) }, attribution: attribution }) });
   }
@@ -86,7 +88,8 @@
         try { await Promise.race([save(name, email).catch(function(){}), new Promise(function(r){ setTimeout(r, 3000); })]); } catch(_) {}
       }
       var base = f.getAttribute('data-checkout');
-      window.location.href = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email);
+      var to = base + (base.indexOf('?') > -1 ? '&' : '?') + 'prefilled_email=' + encodeURIComponent(email);
+      window.location.href = window.invite ? window.invite.checkout(to) : to;
       setTimeout(function(){ btn.disabled = false; btn.textContent = label; }, 4000);
     }
     // if the check did not load, sign-up still works the way it always has
