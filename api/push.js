@@ -52,6 +52,26 @@ module.exports = async (req, res) => {
       return res.status(200).json({ count: n });
     }
 
+    // who they are: moderators only. Names and dates, never an email address.
+    if (body.action === 'members') {
+      if (!who.mod) return res.status(403).json({ error: 'moderators-only' });
+      const members = [];
+      let next;
+      do {
+        const page = await admin.auth().listUsers(1000, next);
+        page.users.forEach((u) => {
+          const c = u.customClaims || {};
+          if (c.member !== true) return;
+          const day = (t) => { const ms = Date.parse(t || ''); return Number.isFinite(ms) ? ms : 0; };
+          const m = u.metadata || {};
+          members.push({ uid: u.uid, name: String(u.displayName || '').slice(0, 60), mod: c.mod === true, title: String(c.title || ''),
+            joined: day(m.creationTime), seen: Math.max(day(m.lastRefreshTime), day(m.lastSignInTime)) });
+        });
+        next = page.pageToken;
+      } while (next);
+      return res.status(200).json({ members });
+    }
+
     // someone replied to a message or @-tagged a name: tell just those people
     if (body.action === 'notify') {
       const room = String(body.room || ''), id = String(body.id || '');

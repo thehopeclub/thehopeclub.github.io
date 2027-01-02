@@ -176,6 +176,18 @@
 
   /* ranks */
   .mcount{padding:.55rem 1rem;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--line-soft)}
+  button.mcount{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line-soft);background:none;font-family:inherit;text-align:left;cursor:pointer}
+  button.mcount::after{content:'See all \203A';letter-spacing:.04em;text-transform:none;text-decoration:underline;text-underline-offset:3px}
+  button.mcount:hover{background:var(--paper-2);color:var(--ink)}
+  .promo-card.mem-card{width:min(440px,92vw);max-width:none;max-height:84vh;display:flex;flex-direction:column;text-align:left;padding:1.2rem 1.2rem .4rem}
+  .mem-top{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .mem-top h2{margin:0;font-size:1.2rem}
+  .mem-list{list-style:none;margin:.8rem 0 0;padding:0;overflow-y:auto}
+  .mem-list li{display:flex;align-items:center;gap:.75rem;padding:.65rem 0;border-top:1px solid var(--line-soft);font-size:.95rem}
+  .mem-list .av{flex:none;align-self:center;margin:0}
+  .mem-list div:last-child{min-width:0;overflow-wrap:anywhere}
+  .mem-list small{display:block;font-size:.76rem;color:var(--ink-soft)}
+  .mem-list .badge{margin-left:.4rem}
   .rank{margin:.8rem 1rem 0;padding:.8rem;border:1px solid var(--line-soft);background:var(--paper-2);border-radius:10px}
   .rk-top{display:flex;align-items:center;gap:.7rem}
   .rk-ico{font-size:1.9rem}
@@ -364,6 +376,7 @@
   </section>
 </div>
 <div class="promo" id="promo" hidden></div>
+<div class="promo" id="memBox" hidden role="dialog" aria-modal="true" aria-labelledby="memTitle"><div class="promo-card mem-card"><div class="mem-top"><h2 id="memTitle">Members</h2><button class="iconbtn" id="memClose" type="button" aria-label="Close">✕</button></div><ul class="mem-list" id="memList"></ul></div></div>
 <div class="promo" id="rulingBox" hidden><div class="promo-card"><h2>Rule on this case</h2><p>Everyone in the community will see your ruling.</p><div id="rulingChoices" style="display:grid;gap:.5rem;margin-top:1rem"></div><button class="btn ghost small" id="rulingCancel" type="button" style="margin-top:.8rem">Cancel</button></div></div>
 <div class="notifprompt" id="notifPrompt" hidden role="dialog" aria-label="Notifications">
   <p><b>🔔 Stay in the loop?</b><br>Get notified about news from the club and when someone replies to you. You can turn it off any time in the menu.</p>
@@ -412,7 +425,33 @@
     if(a.text){ d.appendChild(el('span', null, a.text)); return d; }
     d.appendChild(el('span', null, '🎉 ' + (a.name || 'A member') + ' is now ' + (/^[AEIOU]/i.test(t.name) ? 'an ' : 'a ') + t.icon + ' ' + t.name + '!')); return d;
   }
-  function setCount(n){ const b = $('memberCount'); b.textContent = '\uD83D\uDC65 ' + n + (n === 1 ? ' member' : ' members'); b.hidden = false; }
+  // the member count. For moderators it is a button that opens the list; the server refuses the list to anyone else.
+  function setCount(n){
+    let b = $('memberCount');
+    if(me.mod && b.tagName !== 'BUTTON'){ const t = document.createElement('button'); t.type = 'button'; t.id = b.id; t.className = b.className; b.replaceWith(t); b = t; b.addEventListener('click', openMembers); }
+    b.textContent = '\uD83D\uDC65 ' + n + (n === 1 ? ' member' : ' members'); b.hidden = false;
+  }
+  async function openMembers(){
+    if(!me.mod) return;
+    const list = $('memList'), say = (t) => { list.textContent = ''; list.appendChild(el('li', null, t)); };
+    $('memTitle').textContent = 'Members'; say('Loading...'); $('memBox').hidden = false; $('memClose').focus();
+    try {
+      const rows = await store.listMembers();
+      const date = (ms) => ms ? new Date(ms).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) : '';
+      rows.sort((a, b) => (b.mod - a.mod) || (!a.name - !b.name) || a.name.localeCompare(b.name));
+      $('memTitle').textContent = rows.length + (rows.length === 1 ? ' member' : ' members'); list.textContent = '';
+      rows.forEach(m => {
+        const li = el('li'), av = el('div', 'av', initial(m.name)), d = el('div'); av.style.background = colorFor(m.uid);
+        d.appendChild(el('span', null, m.name || 'No name added yet'));
+        if(m.mod) d.appendChild(el('span', 'badge', m.title || 'Moderator'));
+        d.appendChild(el('small', null, [m.joined ? 'Joined ' + date(m.joined) : '', m.seen ? 'Last here ' + date(m.seen) : ''].filter(Boolean).join(' · ')));
+        li.appendChild(av); li.appendChild(d); list.appendChild(li);
+      });
+    } catch(e){ console.error(e); say('Could not load the members. Please try again.'); }
+  }
+  function closeMembers(){ if($('memBox').hidden) return; $('memBox').hidden = true; $('memberCount').focus(); }
+  $('memClose').addEventListener('click', closeMembers);
+  $('memBox').addEventListener('click', e => { if(e.target === $('memBox')) closeMembers(); });
   function solvedOf(uid){ const m = members.get(uid); return m && Array.isArray(m.solved) ? m.solved : []; }
   // a solved mark on the current case stays private (and earns nothing yet) until a moderator rules and the room opens
   let caseOpen = false, openedAt = 0, lastMemberRows = [];
@@ -789,7 +828,7 @@
     } catch(e){ console.error(e); toast('Could not send. Please try again.'); }
     sending = false; $('sendBtn').disabled = false;
   }
-  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeDrawer(); closeGifs(); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape'){ closeMembers(); closeDrawer(); closeGifs(); } });
 
   function startApp(){ show('vApp'); $('gifBtn').style.display = (me.mod || GIFS_FOR_ALL) ? '' : 'none'; renderRooms(); renderRank(); if(unsubMembers) unsubMembers(); unsubMembers = store.watchMembers(updateMembers);
     if(unsubAnn) unsubAnn(); unsubAnn = store.watchAnnouncements(rows => { announces = rows; if(lastRows.length) renderStream(lastRows); });
@@ -824,6 +863,7 @@
       watchReactions(path, cb){ const k = path.join('/'); (rl[k] = rl[k] || []).push(cb); cb(reacts[k] || []); return () => { rl[k] = (rl[k] || []).filter(f => f !== cb); }; },
       async setReaction(path, kind){ const k = path.join('/'); const rows = (reacts[k] || []).filter(x => x.uid !== me.uid); if(kind) rows.push({ uid:me.uid, kind }); reacts[k] = rows; (rl[k] || []).forEach(f => f(rows)); },
       async report(){},
+      async listMembers(){ const d = 86400e3; return [{ uid:'f', name:'Fiona', mod:true, title:'Moderator', joined:now - 20*d, seen:now }, { uid:'m', name:'Maria', mod:false, title:'', joined:now - 12*d, seen:now - d }, { uid:'d', name:'Dana', mod:false, title:'', joined:now - 9*d, seen:now - 3*d }, { uid:'x', name:'', mod:false, title:'', joined:now - d, seen:now - d }]; },
       async searchGifs(q){ const w = q.toLowerCase(); const hit = SAMPLES.filter(s => !w || s[1].toLowerCase().includes(w)); return hit.map(s => ({ id:s[0], title:s[1] })); },
       watchAnnouncements(cb){ cb([{ uid:'m', name:'Maria', tier:15, createdAt:now - 20e3 }]); return () => {}; },
       async announce(){},
@@ -1008,6 +1048,10 @@
         },
         async notify(r, id){
           await fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ action:'notify', room:r, id }) });
+        },
+        async listMembers(){
+          const r = await fetch('/api/push', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ action:'members' }) });
+          if(!r.ok) throw new Error('members ' + r.status); return (await r.json()).members || [];
         },
         async searchGifs(q){
           const r = await fetch('/api/gifs', { method:'POST', headers:{ Authorization:'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type':'application/json' }, body:JSON.stringify({ q }) });
